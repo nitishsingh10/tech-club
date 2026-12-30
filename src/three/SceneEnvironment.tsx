@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Environment, Lightformer } from '@react-three/drei';
+import * as THREE from 'three';
 import { createBasaltTextures } from './proceduralTextures';
 import { WorldScenery } from './WorldScenery';
 
@@ -88,16 +89,17 @@ export function SceneEnvironment() {
       </group>
 
       {/* ==================== STONE COURTYARD PAVING (INSIDE VALLEY) ==================== */}
-      {/* Corridor Courtyard Floor (z: +34 to -22) */}
+      {/* Corridor Courtyard Floor (z: +34 to -22) with Rain Puddles & Normal Map */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 6]} receiveShadow>
         <planeGeometry args={[21, 56]} />
         <meshStandardMaterial
           map={basalt.map}
+          normalMap={basalt.normalMap}
+          normalScale={new THREE.Vector2(1.15, 1.15)}
           roughnessMap={basalt.roughnessMap}
-          color="#10131d"
-          roughness={0.34}
-          metalness={0.32}
-          envMapIntensity={1.2}
+          roughness={0.95}
+          metalness={0.22}
+          envMapIntensity={1.6}
         />
       </mesh>
 
@@ -106,11 +108,12 @@ export function SceneEnvironment() {
         <planeGeometry args={[42, 36]} />
         <meshStandardMaterial
           map={basalt.map}
+          normalMap={basalt.normalMap}
+          normalScale={new THREE.Vector2(1.15, 1.15)}
           roughnessMap={basalt.roughnessMap}
-          color="#10131d"
-          roughness={0.34}
-          metalness={0.32}
-          envMapIntensity={1.2}
+          roughness={0.95}
+          metalness={0.22}
+          envMapIntensity={1.6}
         />
       </mesh>
 

@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { DOMAINS, DomainId, DomainInfo } from '../data/clubData';
 import type { HoverTarget } from '../App';
+import { createAshlarStonePBR } from './proceduralTextures';
 
 interface GatewayAndNexusProps {
   selectedDomain: DomainId | null;
@@ -194,6 +195,8 @@ export function GatewayAndNexus({
   onHoverTarget,
   onEnterFromGateway,
 }: GatewayAndNexusProps) {
+  const stonePBR = useMemo(() => createAshlarStonePBR([3, 1]), []);
+
   return (
     <group>
       {/* ==================== ACT 0: REAL-LIFE SANCTUARY GATEWAY (z = 15.5) ==================== */}
@@ -216,7 +219,12 @@ export function GatewayAndNexus({
       >
         <mesh position={[0, 0.5, -1.8]} castShadow receiveShadow>
           <boxGeometry args={[17, 1.0, 2.2]} />
-          <meshStandardMaterial color="#12160f" roughness={0.92} />
+          <meshStandardMaterial
+            map={stonePBR.map}
+            normalMap={stonePBR.normalMap}
+            normalScale={new THREE.Vector2(1.2, 1.2)}
+            roughness={0.88}
+          />
         </mesh>
 
         {/* Architectural Crimson & Cedar Threshold Torii Gate */}

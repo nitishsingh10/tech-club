@@ -9,62 +9,55 @@ export function SceneEnvironment() {
 
   return (
     <>
-      {/* Luminous twilight indigo-violet valley atmosphere */}
-      <color attach="background" args={['#141c33']} />
-      <fog attach="fog" args={['#2b2c4a', 54, 145]} />
+      {/* Bright Golden-Blue Dawn Atmosphere */}
+      <color attach="background" args={['#3b4b75']} />
+      <fog attach="fog" args={['#7d6e84', 60, 162]} />
 
-      {/* Bright moonlit twilight Environment reflections */}
+      {/* Bright Dawn Environment reflections */}
       <Environment resolution={256} frames={1}>
         <group rotation={[-Math.PI / 4, 0, 0]}>
           <Lightformer
             form="rect"
-            intensity={2.6}
-            color="#bfdbfe"
-            scale={[28, 14, 1]}
-            position={[0, 14, -10]}
+            intensity={3.0}
+            color="#e0f2fe"
+            scale={[30, 16, 1]}
+            position={[0, 16, -10]}
             rotation={[Math.PI / 2, 0, 0]}
           />
           <Lightformer
-            form="circle"
-            intensity={3.0}
-            color="#e2e8f0"
-            scale={[14, 14, 1]}
-            position={[-14, 12, -32]}
+            form="rect"
+            intensity={3.2}
+            color="#fed7aa"
+            scale={[28, 10, 1]}
+            position={[12, 6, -45]}
           />
           <Lightformer
             form="rect"
             intensity={2.4}
-            color="#a78bfa"
-            scale={[22, 8, 1]}
-            position={[0, 4, -45]}
-          />
-          <Lightformer
-            form="rect"
-            intensity={2.6}
             color="#FDE68A"
-            scale={[16, 8, 1]}
+            scale={[18, 8, 1]}
             position={[-16, 5, -36]}
             rotation={[0, Math.PI / 2.4, 0]}
           />
           <Lightformer
             form="rect"
-            intensity={2.6}
+            intensity={2.4}
             color="#F5B971"
-            scale={[16, 8, 1]}
+            scale={[18, 8, 1]}
             position={[16, 6, -36]}
             rotation={[0, -Math.PI / 2.4, 0]}
           />
         </group>
       </Environment>
 
-      {/* Brighter natural moonlight + twilight sky fill */}
-      <hemisphereLight args={['#a5b4fc', '#24331d', 1.1]} />
+      {/* Clear morning sky bounce + lush ground fill */}
+      <hemisphereLight args={['#bae6fd', '#3a4f2c', 1.38]} />
 
-      {/* Crisp bright Full Moon key directional light */}
+      {/* Warm Golden Dawn Sunlight casting crisp shadows across the valley */}
       <directionalLight
-        position={[-16, 28, -22]}
-        intensity={2.35}
-        color="#f1f5f9"
+        position={[24, 24, -42]}
+        intensity={2.75}
+        color="#ffdfb8"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-near={2}
@@ -77,14 +70,12 @@ export function SceneEnvironment() {
         shadow-normalBias={0.025}
       />
 
-      {/* Warm frontal fill so architecture & Eagle plumage stay crisp and well-lit */}
-      <directionalLight position={[14, 18, 28]} intensity={1.05} color="#cbd5e1" />
+      {/* Cool morning sky frontal fill so architecture & Eagle textures read crisply */}
+      <directionalLight position={[-16, 22, 26]} intensity={1.35} color="#dbeafe" />
 
-      {/* Full Valley Terrain, Twilight Sky, Comet, Full Moon, Flowing River & Arched Bridge */}
       <WorldScenery />
 
-      {/* ==================== RAIN-SLICKED COURTYARD PAVING (WITH RIVER GAP!) ==================== */}
-      {/* North/Entry Shore Courtyard Floor (z: +34 to -17.3) */}
+      {/* ==================== COURTYARD PAVING (WITH RIVER GAP!) ==================== */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, 8.35]} receiveShadow>
         <planeGeometry args={[21, 51.3]} />
         <meshStandardMaterial
@@ -92,13 +83,12 @@ export function SceneEnvironment() {
           normalMap={basalt.normalMap}
           normalScale={new THREE.Vector2(1.1, 1.1)}
           roughnessMap={basalt.roughnessMap}
-          roughness={0.9}
-          metalness={0.22}
-          envMapIntensity={1.65}
+          roughness={0.88}
+          metalness={0.2}
+          envMapIntensity={1.55}
         />
       </mesh>
 
-      {/* South/Sanctuary Shore Events Plaza Floor (z: -28.7 to -58) */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.0, -43.35]} receiveShadow>
         <planeGeometry args={[42, 29.3]} />
         <meshStandardMaterial
@@ -106,13 +96,13 @@ export function SceneEnvironment() {
           normalMap={basalt.normalMap}
           normalScale={new THREE.Vector2(1.1, 1.1)}
           roughnessMap={basalt.roughnessMap}
-          roughness={0.9}
-          metalness={0.22}
-          envMapIntensity={1.65}
+          roughness={0.88}
+          metalness={0.2}
+          envMapIntensity={1.55}
         />
       </mesh>
 
-      {/* Central Stone Flagstone Avenue (stops cleanly at the riverbanks) */}
+      {/* Central Stone Flagstone Avenue */}
       {[
         { z: 8.35, len: 51.3 },
         { z: -42.5, len: 27.6 },
@@ -120,26 +110,26 @@ export function SceneEnvironment() {
         <group key={i} position={[0, 0.015, seg.z]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[3.6, seg.len]} />
-            <meshStandardMaterial color="#1f2536" roughness={0.58} metalness={0.18} />
+            <meshStandardMaterial color="#272e42" roughness={0.58} metalness={0.16} />
           </mesh>
           {[-1.88, 1.88].map((x) => (
             <mesh key={x} position={[x, 0.035, 0]} receiveShadow>
               <boxGeometry args={[0.16, 0.07, seg.len]} />
-              <meshStandardMaterial color="#30384e" roughness={0.72} />
+              <meshStandardMaterial color="#3c455f" roughness={0.72} />
             </mesh>
           ))}
         </group>
       ))}
 
-      {/* Rear Sanctuary Balustrade looking out over the Mountain Lake */}
+      {/* Rear Sanctuary Balustrade looking out over the Lake */}
       <group position={[0, 0, -56.5]}>
         <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
           <boxGeometry args={[42, 0.9, 0.6]} />
-          <meshStandardMaterial color="#1d2230" roughness={0.82} />
+          <meshStandardMaterial color="#252c3d" roughness={0.8} />
         </mesh>
         <mesh position={[0, 0.96, 0]} castShadow receiveShadow>
           <boxGeometry args={[42.4, 0.14, 0.78]} />
-          <meshStandardMaterial color="#2c3347" roughness={0.72} />
+          <meshStandardMaterial color="#384158" roughness={0.7} />
         </mesh>
       </group>
     </>

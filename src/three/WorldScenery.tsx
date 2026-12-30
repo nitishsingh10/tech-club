@@ -16,11 +16,7 @@ function seededRandom(seed: number) {
   return x - Math.floor(x);
 }
 
-/**
- * Shared terrain heightmap so camera collision / walking matches the sculpted valley.
- */
 export function getValleyHeight(x: number, z: number): number {
-  // River canyon cut beneath the bridge (z: -17.5 to -28.5) outside the bridge width
   if (z < -17.3 && z > -28.7 && Math.abs(x) > 2.3) {
     return -0.55;
   }
@@ -36,7 +32,6 @@ export function getValleyHeight(x: number, z: number): number {
   const distFromFlat = Math.hypot(dx, dz);
   if (distFromFlat <= 0.1) return -0.04;
 
-  // Far horizon lake depression beyond z = -62 in the center
   if (z < -62 && Math.abs(x) < 38) {
     const shoreBlend = Math.min(1, (Math.abs(x) - 18) / 20);
     if (shoreBlend < 0) return -0.65;
@@ -52,11 +47,8 @@ export function getValleyHeight(x: number, z: number): number {
   return -0.04 + (slope + Math.max(0, ridge) * 0.95) * blend;
 }
 
-/**
- * Shared arched bridge deck elevation for player walking over the river.
- */
 export function getBridgeDeckHeight(z: number): number {
-  const t = (z - -23.0) / 5.7; // -1 at -28.7, +1 at -17.3
+  const t = (z - -23.0) / 5.7;
   if (Math.abs(t) >= 1) return 0;
   return 0.95 * (1 - t * t) + 0.12;
 }
@@ -97,7 +89,7 @@ export function WorldScenery() {
   const mistTex = useMemo(() => createMistTexture(), []);
   const rockGeo = useMemo(() => createOrganicRockGeometry(), []);
 
-  // 1. Makoto-Shinkai-inspired Twilight Indigo Sky Dome with Clouds, Milky Way & Split Comet
+  // 1. Bright Dawn Sky Dome Shader (No falling stars — clear blue zenith, sunlit dawn clouds & golden-peach horizon)
   const skyMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -145,57 +137,33 @@ export function WorldScenery() {
           vec3 d = normalize(vDir);
           float h = clamp(d.y, -0.2, 1.0);
 
-          // Rich twilight gradient matching reference image
-          vec3 horizonCol = vec3(0.45, 0.37, 0.54); // luminous lavender-rose dusk
-          vec3 midCol = vec3(0.14, 0.21, 0.40);     // deep slate indigo
-          vec3 topCol = vec3(0.04, 0.08, 0.19);     // midnight blue zenith
+          // Dawn palette: golden-peach sunrise horizon -> dusty rose -> clear morning azure -> deep cobalt upper sky
+          vec3 horizonCol = vec3(0.92, 0.68, 0.52); // bright golden-peach dawn
+          vec3 roseCol = vec3(0.58, 0.46, 0.62);    // soft morning rose-lavender
+          vec3 midCol = vec3(0.22, 0.36, 0.60);     // crisp early-morning blue
+          vec3 topCol = vec3(0.08, 0.16, 0.35);     // clear dawn zenith
 
-          vec3 col = mix(horizonCol, midCol, smoothstep(0.0, 0.26, h));
-          col = mix(col, topCol, smoothstep(0.24, 0.72, h));
+          vec3 col = mix(horizonCol, roseCol, smoothstep(0.0, 0.14, h));
+          col = mix(col, midCol, smoothstep(0.12, 0.34, h));
+          col = mix(col, topCol, smoothstep(0.32, 0.78, h));
 
-          // Milky Way diagonal stardust band
-          float bandCoord = d.x * 0.75 + d.y * 0.55 - 0.18;
-          float band = exp(-bandCoord * bandCoord * 12.0) * smoothstep(0.06, 0.45, h);
-          float dust = fbm(d.xy * 6.5 + vec2(1.2, 3.4));
-          col += vec3(0.22, 0.34, 0.58) * band * dust * 0.85;
-          col += vec3(0.48, 0.24, 0.48) * band * pow(dust, 2.0) * 0.45;
+          // Warm sunrise glow concentrated toward the eastern horizon
+          vec3 sunDir = normalize(vec3(0.32, 0.08, -0.94));
+          float sunGlow = pow(max(dot(d, sunDir), 0.0), 6.0);
+          col += vec3(1.0, 0.74, 0.45) * sunGlow * 0.42;
 
-          // Split Glowing Comet Arc in the northern sky (d.z < 0)
-          if (d.z < -0.2 && d.y > 0.08) {
-            vec2 sp = vec2(d.x / max(0.35, -d.z), d.y / max(0.35, -d.z));
-            // Primary cyan-white curved arc
-            float arcY = 0.24 + 0.58 * pow(max(0.0, sp.x + 0.18), 1.45);
-            float dist1 = abs(sp.y - arcY);
-            float maskX = smoothstep(-0.22, -0.14, sp.x) * (1.0 - smoothstep(0.38, 0.85, sp.x));
-            float core1 = exp(-dist1 * 88.0) * maskX;
-            float glow1 = exp(-dist1 * 18.0) * maskX;
-
-            // Split magenta-rose secondary streak
-            float arcY2 = 0.20 + 0.65 * pow(max(0.0, sp.x + 0.04), 1.55);
-            float dist2 = abs(sp.y - arcY2);
-            float maskX2 = smoothstep(-0.08, 0.0, sp.x) * (1.0 - smoothstep(0.32, 0.75, sp.x));
-            float core2 = exp(-dist2 * 110.0) * maskX2;
-            float glow2 = exp(-dist2 * 22.0) * maskX2;
-
-            // Bright comet head flare
-            float headD = length(sp - vec2(-0.16, 0.24));
-            float headFlare = exp(-headD * 28.0) * 1.6 + exp(-headD * 9.0) * 0.45;
-
-            col += vec3(0.65, 0.92, 1.0) * (core1 * 1.4 + headFlare);
-            col += vec3(0.35, 0.68, 0.98) * glow1 * 0.55;
-            col += vec3(0.95, 0.45, 0.72) * (core2 * 1.1 + glow2 * 0.45);
-          }
-
-          // Volumetric moonlit clouds (drifting slowly)
+          // Sunlit Dawn Clouds drifting gently
           if (d.y > 0.02) {
-            vec2 cloudUv = d.xz / (d.y + 0.22) * 1.15 + vec2(uTime * 0.008, uTime * 0.004);
+            vec2 cloudUv = d.xz / (d.y + 0.24) * 1.1 + vec2(uTime * 0.007, uTime * 0.003);
             float c1 = fbm(cloudUv * 1.6);
             float c2 = fbm(cloudUv * 3.1 + 4.2);
-            float cloudMask = smoothstep(0.46, 0.78, c1 * 0.75 + c2 * 0.35) * smoothstep(0.02, 0.22, d.y) * (1.0 - smoothstep(0.45, 0.85, d.y));
-            vec3 cloudDark = vec3(0.10, 0.14, 0.25);
-            vec3 cloudRim = vec3(0.56, 0.54, 0.74);
-            vec3 cloudCol = mix(cloudDark, cloudRim, smoothstep(0.3, 0.8, c2));
-            col = mix(col, cloudCol, cloudMask * 0.62);
+            float cloudMask = smoothstep(0.45, 0.76, c1 * 0.75 + c2 * 0.35)
+                            * smoothstep(0.02, 0.20, d.y)
+                            * (1.0 - smoothstep(0.48, 0.85, d.y));
+            vec3 cloudShadow = vec3(0.26, 0.32, 0.50);
+            vec3 cloudSunlit = vec3(0.96, 0.76, 0.64);
+            vec3 cloudCol = mix(cloudShadow, cloudSunlit, smoothstep(0.25, 0.78, c2 + sunGlow * 0.35));
+            col = mix(col, cloudCol, cloudMask * 0.68);
           }
 
           gl_FragColor = vec4(col, 1.0);
@@ -204,12 +172,13 @@ export function WorldScenery() {
     });
   }, []);
 
-  // 2. Flowing River & Mountain Lake GLSL Fresnel Shader
+  // 2. Flowing Dawn River & Mountain Lake GLSL Water Shader
   const waterMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uMoonDir: { value: new THREE.Vector3(-0.24, 0.29, -0.92).normalize() },
+        uSunDir: { value: new THREE.Vector3(0.32, 0.16, -0.93).normalize() },
+        uMoonDir: { value: new THREE.Vector3(-0.18, 0.44, -0.88).normalize() },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -223,40 +192,42 @@ export function WorldScenery() {
       `,
       fragmentShader: `
         uniform float uTime;
+        uniform vec3 uSunDir;
         uniform vec3 uMoonDir;
         varying vec3 vWorldPos;
         varying vec2 vUv;
 
         void main() {
-          // Flowing river advection along +X and gentle lakeside swell
           vec2 p = vWorldPos.xz;
-          float flow = uTime * 1.45;
+          float flow = uTime * 1.65;
           float w1 = sin((p.x - flow) * 2.4 + p.y * 1.8) * cos((p.x - flow * 0.7) * 1.4 - p.y * 2.6);
           float w2 = sin((p.x - flow * 1.3) * 5.2 + p.y * 4.5) * 0.5;
           float w3 = cos((p.x - flow * 0.8) * 9.0 - p.y * 7.2) * 0.25;
           vec3 N = normalize(vec3((w1 + w2 + w3) * 0.055, 1.0, (w1 - w2) * 0.055));
 
           vec3 V = normalize(cameraPosition - vWorldPos);
-          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.8);
 
-          vec3 deepLake = vec3(0.06, 0.09, 0.17);
-          vec3 twilightReflect = vec3(0.36, 0.31, 0.50);
-          vec3 col = mix(deepLake, twilightReflect, clamp(fresnel * 1.25 + 0.18, 0.0, 1.0));
+          vec3 deepRiver = vec3(0.08, 0.16, 0.26);
+          vec3 dawnSkyReflect = vec3(0.56, 0.52, 0.68);
+          vec3 col = mix(deepRiver, dawnSkyReflect, clamp(fresnel * 1.2 + 0.22, 0.0, 1.0));
 
-          // Bright Full Moon silver-ivory reflection path across flowing ripples
-          vec3 H = normalize(uMoonDir + V);
-          float moonSpec = pow(max(dot(N, H), 0.0), 64.0);
-          float moonBroad = pow(max(dot(N, H), 0.0), 12.0);
-          col += vec3(0.95, 0.96, 1.0) * moonSpec * 1.35;
-          col += vec3(0.55, 0.62, 0.82) * moonBroad * 0.28;
+          // Golden sunrise shimmer path across flowing ripples
+          vec3 Hs = normalize(uSunDir + V);
+          float sunSpec = pow(max(dot(N, Hs), 0.0), 48.0);
+          col += vec3(1.0, 0.78, 0.52) * sunSpec * 1.15;
 
-          // Subtle comet cyan-violet reflection & warm bridge lantern shimmer
+          // Soft silver Full Moon reflection
+          vec3 Hm = normalize(uMoonDir + V);
+          float moonSpec = pow(max(dot(N, Hm), 0.0), 64.0);
+          col += vec3(0.92, 0.96, 1.0) * moonSpec * 0.75;
+
+          // Bridge lantern warmth & subtle whitewater foam streaks
           float bridgeProximity = exp(-abs(p.x) * 0.22) * exp(-abs(p.y + 23.0) * 0.18);
-          col += vec3(0.98, 0.78, 0.45) * bridgeProximity * (0.18 + max(0.0, w2) * 0.25);
+          col += vec3(0.98, 0.78, 0.45) * bridgeProximity * (0.16 + max(0.0, w2) * 0.22);
 
-          // Foam streaks gently moving under the bridge
-          float foam = smoothstep(0.82, 1.35, w1 + w2) * exp(-abs(p.y + 23.0) * 0.16);
-          col += vec3(0.65, 0.74, 0.88) * foam * 0.14;
+          float foam = smoothstep(0.8, 1.32, w1 + w2) * exp(-abs(p.y + 23.0) * 0.16);
+          col += vec3(0.85, 0.9, 0.96) * foam * 0.18;
 
           gl_FragColor = vec4(col, 1.0);
         }
@@ -264,7 +235,7 @@ export function WorldScenery() {
     });
   }, []);
 
-  // 3. Sculpted Valley Terrain
+  // 3. Bright Dawn Valley Terrain
   const terrainGeo = useMemo(() => {
     const geo = new THREE.PlaneGeometry(180, 185, 118, 118);
     geo.rotateX(-Math.PI / 2);
@@ -272,9 +243,9 @@ export function WorldScenery() {
 
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const mossCol = new THREE.Color('#27381f');
-    const forestCol = new THREE.Color('#162115');
-    const slateMountainCol = new THREE.Color('#253147');
+    const mossCol = new THREE.Color('#324926');
+    const forestCol = new THREE.Color('#1d2c1b');
+    const slateMountainCol = new THREE.Color('#34425c');
     const tmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -287,10 +258,10 @@ export function WorldScenery() {
       if (y < 0.25) {
         tmp.copy(forestCol);
       } else if (y < 5.5) {
-        tmp.copy(mossCol).lerp(forestCol, n * 0.55);
+        tmp.copy(mossCol).lerp(forestCol, n * 0.5);
       } else {
         const rockMix = Math.min(1, (y - 5.5) / 8.5);
-        tmp.copy(mossCol).lerp(slateMountainCol, rockMix * (0.72 + n * 0.28));
+        tmp.copy(mossCol).lerp(slateMountainCol, rockMix * (0.7 + n * 0.3));
       }
 
       colors[i * 3] = tmp.r;
@@ -306,7 +277,7 @@ export function WorldScenery() {
   // 4. Curved Arched Taikobashi Bridge Deck Geometry
   const bridgeArchGeo = useMemo(() => {
     const shape = new THREE.Shape();
-    const len = 11.4; // spans z = -17.3 to -28.7
+    const len = 11.4;
     const half = len / 2;
     const archH = 0.95;
     const thickness = 0.28;
@@ -334,14 +305,12 @@ export function WorldScenery() {
       bevelSize: 0.02,
       bevelSegments: 2,
     });
-    // Rotate so length runs along Z and width spans X
     geo.translate(0, 0, -2.2);
     geo.rotateY(Math.PI / 2);
     geo.computeVertexNormals();
     return geo;
   }, []);
 
-  // 5. Generate trees, boulders, bamboo, stars & distant village lights
   const CARDS_PER_PINE = 8;
   const CARDS_PER_MAPLE = 6;
 
@@ -355,7 +324,7 @@ export function WorldScenery() {
     for (let i = 0; i < 84; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const z = 30 - seededRandom(i * 3.1) * 105;
-      if (z < -16 && z > -30 && seededRandom(i + 9) < 0.4) continue; // Keep riverbanks clear near bridge
+      if (z < -16 && z > -30 && seededRandom(i + 9) < 0.4) continue;
       const inPlaza = z < -28.5 && z > -58;
       const minX = inPlaza ? 21.8 : 11.4;
       const x = side * (minX + seededRandom(i * 5.7) * 34);
@@ -425,7 +394,6 @@ export function WorldScenery() {
       }
     });
 
-    // Distant warm village lights along far mountain shoreline (like reference image)
     for (let i = 0; i < 36; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const vx = side * (16 + seededRandom(i * 2.7 + 7) * 32);
@@ -434,13 +402,14 @@ export function WorldScenery() {
       vLights.push([vx, vy, vz]);
     }
 
-    const starPositions = new Float32Array(700 * 3);
-    for (let i = 0; i < 700; i++) {
+    // Crisp stars in the upper dawn sky (only upper sky phi so they fade naturally toward dawn horizon)
+    const starPositions = new Float32Array(750 * 3);
+    for (let i = 0; i < 750; i++) {
       const theta = seededRandom(i * 1.7) * Math.PI * 2;
-      const phi = seededRandom(i * 2.9) * (Math.PI * 0.44);
+      const phi = seededRandom(i * 2.9) * (Math.PI * 0.36);
       const r = 112;
       starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPositions[i * 3 + 1] = r * Math.cos(phi) + 4;
+      starPositions[i * 3 + 1] = r * Math.cos(phi) + 8;
       starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 25;
     }
 
@@ -547,46 +516,45 @@ export function WorldScenery() {
 
   return (
     <group>
-      {/* Twilight Indigo Sky Dome with Clouds, Milky Way & Split Comet */}
+      {/* Bright Golden-Blue Dawn Sky Dome */}
       <mesh position={[0, 0, -20]} material={skyMaterial}>
         <sphereGeometry args={[132, 32, 24]} />
       </mesh>
 
-      {/* Crisp Night Stars */}
+      {/* Crisp Upper-Sky Stars */}
       <points>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[stars, 3]} />
         </bufferGeometry>
         <pointsMaterial
           color="#f8fafc"
-          size={0.4}
+          size={0.42}
           sizeAttenuation
           transparent
-          opacity={0.85}
+          opacity={0.78}
           fog={false}
         />
       </points>
 
-      {/* ==================== REALISTIC 3D TEXTURED FULL MOON ==================== */}
-      <group position={[-24, 28, -94]}>
+      {/* ==================== FULL MOON HIGH UP IN THE SKY ==================== */}
+      <group position={[-18, 38, -88]}>
         <mesh>
-          <sphereGeometry args={[6.8, 48, 48]} />
+          <sphereGeometry args={[5.8, 48, 48]} />
           <meshStandardMaterial
             map={moonTex.map}
             normalMap={moonTex.normalMap}
-            normalScale={new THREE.Vector2(0.8, 0.8)}
+            normalScale={new THREE.Vector2(0.85, 0.85)}
             emissive="#f8fafc"
             emissiveMap={moonTex.map}
-            emissiveIntensity={0.85}
+            emissiveIntensity={0.95}
             roughness={0.9}
             fog={false}
           />
         </mesh>
-        {/* Soft Lunar Atmospheric Corona */}
         <mesh position={[0, 0, -0.5]}>
-          <circleGeometry args={[12.5, 48]} />
+          <circleGeometry args={[10.5, 48]} />
           <meshBasicMaterial
-            color="#cbd5e1"
+            color="#e2e8f0"
             transparent
             opacity={0.14}
             depthWrite={false}
@@ -595,11 +563,11 @@ export function WorldScenery() {
           />
         </mesh>
         <mesh position={[0, 0, -0.8]}>
-          <circleGeometry args={[20.0, 48]} />
+          <circleGeometry args={[17.5, 48]} />
           <meshBasicMaterial
-            color="#93c5fd"
+            color="#bae6fd"
             transparent
-            opacity={0.06}
+            opacity={0.07}
             depthWrite={false}
             blending={THREE.AdditiveBlending}
             fog={false}
@@ -607,17 +575,15 @@ export function WorldScenery() {
         </mesh>
       </group>
 
-      {/* Sculpted Valley Terrain */}
+      {/* Sculpted Dawn Valley Terrain */}
       <mesh geometry={terrainGeo} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.92} metalness={0.04} />
+        <meshStandardMaterial vertexColors roughness={0.9} metalness={0.04} />
       </mesh>
 
       {/* ==================== CONTINUOUS FLOWING RIVER & FAR MOUNTAIN LAKE ==================== */}
-      {/* Flowing River passing directly underneath the arched bridge (z: -17.3 to -28.7) */}
       <mesh position={[0, -0.22, -23.0]} rotation={[-Math.PI / 2, 0, 0]} material={waterMaterial}>
         <planeGeometry args={[72, 11.8]} />
       </mesh>
-      {/* Stone Riverbanks edging the corridor and plaza shores */}
       {[-17.35, -28.65].map((rz) => (
         <mesh key={rz} position={[0, -0.08, rz]} castShadow receiveShadow>
           <boxGeometry args={[42, 0.45, 0.55]} />
@@ -628,7 +594,6 @@ export function WorldScenery() {
           />
         </mesh>
       ))}
-      {/* Vast Mountain Lake beyond the Sanctuary Rear Terrace (visible in valley horizon) */}
       <mesh position={[0, -0.35, -72]} rotation={[-Math.PI / 2, 0, 0]} material={waterMaterial}>
         <planeGeometry args={[95, 34]} />
       </mesh>
@@ -639,12 +604,11 @@ export function WorldScenery() {
           <meshStandardMaterial
             map={timber.map}
             normalMap={timber.normalMap}
-            color="#4a2b1c"
-            roughness={0.58}
+            color="#5a3623"
+            roughness={0.55}
           />
         </mesh>
 
-        {/* Curved Crimson Handrails, Balusters, Brass Giboshi Finials & Bridge Lanterns */}
         {[-2.08, 2.08].map((rx) => (
           <group key={rx} position={[rx, 0, 0]}>
             {[-5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4].map((pz, idx) => {
@@ -655,9 +619,8 @@ export function WorldScenery() {
                 <group key={pz} position={[0, deckY, pz]}>
                   <mesh position={[0, 0.46, 0]} castShadow>
                     <boxGeometry args={[0.14, 0.96, 0.14]} />
-                    <meshStandardMaterial color="#361f14" roughness={0.55} />
+                    <meshStandardMaterial color="#3e2417" roughness={0.55} />
                   </mesh>
-                  {/* Brass Giboshi Finial Cap */}
                   <mesh position={[0, 0.98, 0]} castShadow>
                     <sphereGeometry args={[0.085, 10, 10]} />
                     <meshStandardMaterial color="#F5B971" metalness={0.88} roughness={0.22} />
@@ -668,14 +631,13 @@ export function WorldScenery() {
                       <meshStandardMaterial
                         color="#FDE68A"
                         emissive="#F5B971"
-                        emissiveIntensity={1.65}
+                        emissiveIntensity={1.55}
                       />
                     </mesh>
                   )}
                 </group>
               );
             })}
-            {/* Segmented Curved Crimson Top Rail matching bridge arch */}
             {[-4.5, -2.7, -0.9, 0.9, 2.7, 4.5].map((midZ, segIdx) => {
               const zA = midZ - 0.9;
               const zB = midZ + 0.9;
@@ -716,7 +678,7 @@ export function WorldScenery() {
           </mesh>
           <mesh position={[0, 1.16, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.96, 0.14, 50.2]} />
-            <meshStandardMaterial color="#2a3142" roughness={0.72} />
+            <meshStandardMaterial color="#343d52" roughness={0.7} />
           </mesh>
         </group>
       ))}
@@ -735,7 +697,7 @@ export function WorldScenery() {
           </mesh>
           <mesh position={[0, 1.36, 0]} castShadow receiveShadow>
             <boxGeometry args={[1.06, 0.16, 28.2]} />
-            <meshStandardMaterial color="#2a3142" roughness={0.72} />
+            <meshStandardMaterial color="#343d52" roughness={0.7} />
           </mesh>
         </group>
       ))}
@@ -743,7 +705,7 @@ export function WorldScenery() {
       {/* ==================== BOTANICAL TREES, CRAGS & BAMBOO ==================== */}
       <instancedMesh ref={pineTrunkRef} args={[undefined, undefined, pines.length]} castShadow>
         <cylinderGeometry args={[0.1, 0.24, 4.6, 8]} />
-        <meshStandardMaterial color="#2c1d15" roughness={0.92} />
+        <meshStandardMaterial color="#332219" roughness={0.92} />
       </instancedMesh>
       <instancedMesh
         ref={pineCardsRef}
@@ -755,13 +717,13 @@ export function WorldScenery() {
           map={pineTex}
           alphaTest={0.35}
           side={THREE.DoubleSide}
-          roughness={0.84}
+          roughness={0.82}
         />
       </instancedMesh>
 
       <instancedMesh ref={mapleTrunkRef} args={[undefined, undefined, maples.length]} castShadow>
         <cylinderGeometry args={[0.08, 0.19, 3.0, 8]} />
-        <meshStandardMaterial color="#2e1e17" roughness={0.9} />
+        <meshStandardMaterial color="#35241b" roughness={0.9} />
       </instancedMesh>
       <instancedMesh
         ref={mapleCardsRef}
@@ -773,7 +735,7 @@ export function WorldScenery() {
           map={mapleTex}
           alphaTest={0.35}
           side={THREE.DoubleSide}
-          roughness={0.75}
+          roughness={0.74}
         />
       </instancedMesh>
 
@@ -788,13 +750,13 @@ export function WorldScenery() {
 
       <instancedMesh ref={bambooRef} args={[undefined, undefined, bamboos.length]} castShadow>
         <cylinderGeometry args={[0.05, 0.072, 4.4, 6]} />
-        <meshStandardMaterial color="#344a26" roughness={0.58} />
+        <meshStandardMaterial color="#3c562c" roughness={0.55} />
       </instancedMesh>
 
       {/* ==================== DISTANT LAKESIDE VILLAGE LIGHTS & PAVILIONS ==================== */}
       {villageLights.map((pos, idx) => (
         <mesh key={idx} position={pos}>
-          <sphereGeometry args={[0.18, 6, 6]} />
+          <sphereGeometry args={[0.16, 6, 6]} />
           <meshBasicMaterial color="#FDE68A" fog={false} />
         </mesh>
       ))}
@@ -806,20 +768,20 @@ export function WorldScenery() {
         <group key={i} position={pav.pos} rotation={[0, pav.rot, 0]}>
           <mesh position={[0, 1.4, 0]}>
             <boxGeometry args={[5.2, 2.8, 4.2]} />
-            <meshStandardMaterial color="#181c26" roughness={0.75} />
+            <meshStandardMaterial color="#232836" roughness={0.75} />
           </mesh>
           <mesh position={[0, 1.5, 2.15]}>
             <planeGeometry args={[2.2, 1.6]} />
-            <meshStandardMaterial color="#FDE68A" emissive="#F5B971" emissiveIntensity={1.1} />
+            <meshStandardMaterial color="#FDE68A" emissive="#F5B971" emissiveIntensity={1.0} />
           </mesh>
           <mesh position={[0, 3.5, 0]} rotation={[0, Math.PI / 4, 0]}>
             <coneGeometry args={[4.6, 1.8, 4]} />
-            <meshStandardMaterial color="#121622" roughness={0.55} />
+            <meshStandardMaterial color="#181d2b" roughness={0.55} />
           </mesh>
         </group>
       ))}
 
-      {/* ==================== DRIFTING SHORELINE & VALLEY MIST ==================== */}
+      {/* ==================== MORNING SHORELINE MIST ==================== */}
       <group ref={mistGroupRef}>
         {[
           [-10.0, 0.4, -23.0, 18, 12],
@@ -833,9 +795,9 @@ export function WorldScenery() {
             <meshBasicMaterial
               map={mistTex}
               transparent
-              opacity={0.2}
+              opacity={0.22}
               depthWrite={false}
-              color="#cbd5e1"
+              color="#fde6d8"
             />
           </mesh>
         ))}

@@ -10,6 +10,7 @@ export type NavMode = 'spline' | 'free';
 interface CameraRigProps {
   targetScrollRef: MutableRefObject<number>;
   navModeRef: MutableRefObject<NavMode>;
+  isGateOpenRef: MutableRefObject<boolean>;
   activeView: ActiveView;
   currentActRef: MutableRefObject<StoryAct>;
   onActChange: (act: StoryAct) => void;
@@ -53,6 +54,7 @@ function getGroundEyeHeight(x: number, z: number): number {
 export function CameraRig({
   targetScrollRef,
   navModeRef,
+  isGateOpenRef,
   activeView,
   currentActRef,
   onActChange,
@@ -273,6 +275,9 @@ export function CameraRig({
         1 - Math.exp(-10 * dt)
       );
 
+      // Open the PWIOI Tech Club gate when approaching/passing z < 24.0
+      isGateOpenRef.current = freePosRef.current.z < 24.0;
+
       camera.position.lerp(freePosRef.current, 1 - Math.exp(-12 * dt));
       const lookQuat = new THREE.Quaternion().setFromEuler(
         new THREE.Euler(pitchRef.current, yawRef.current, 0, 'YXZ')
@@ -323,6 +328,7 @@ export function CameraRig({
     }
 
     const t = THREE.MathUtils.clamp(nextScroll, 0, 1);
+    isGateOpenRef.current = t > 0.04;
     posCurve.getPointAt(t, tmpTargetPos);
     lookCurve.getPointAt(t, tmpTargetLook);
 

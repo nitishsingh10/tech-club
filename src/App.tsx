@@ -14,6 +14,7 @@ export type HoverTarget = 'gateway' | DomainId | EventId;
 export function App() {
   const targetScrollRef = useRef(0);
   const navModeRef = useRef<NavMode>('spline');
+  const isGateOpenRef = useRef(false);
   const currentActRef = useRef<StoryAct>('gateway');
   const scrubberInputRef = useRef<HTMLInputElement | null>(null);
   const scrubberPctRef = useRef<HTMLSpanElement | null>(null);
@@ -119,6 +120,7 @@ export function App() {
   const handleSelectView = (view: ActiveView) => {
     setActiveView(view);
     if (view === 'coding-dojo' || view === 'garuda') {
+      isGateOpenRef.current = true;
       navModeRef.current = 'spline';
       setNavMode('spline');
       targetScrollRef.current = 0.95;
@@ -128,6 +130,7 @@ export function App() {
       view === 'aiml' ||
       view === 'open-source'
     ) {
+      isGateOpenRef.current = true;
       navModeRef.current = 'spline';
       setNavMode('spline');
       targetScrollRef.current = 0.44;
@@ -164,7 +167,7 @@ export function App() {
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.48,
+          toneMappingExposure: 1.56,
         }}
         onPointerMissed={() => {
           setHoveredTarget(null);
@@ -176,6 +179,7 @@ export function App() {
           <CameraRig
             targetScrollRef={targetScrollRef}
             navModeRef={navModeRef}
+            isGateOpenRef={isGateOpenRef}
             activeView={activeView}
             currentActRef={currentActRef}
             onActChange={setAct}
@@ -186,9 +190,13 @@ export function App() {
 
           <GatewayAndNexus
             selectedDomain={selectedDomain}
+            isGateOpenRef={isGateOpenRef}
             onSelectDomain={(id) => handleSelectView(id)}
             onHoverTarget={handleHoverTarget}
-            onEnterFromGateway={() => handleJumpToScroll(0.42)}
+            onEnterFromGateway={() => {
+              isGateOpenRef.current = true;
+              handleJumpToScroll(0.42);
+            }}
           />
 
           <CodingDojo

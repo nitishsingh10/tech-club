@@ -25,6 +25,7 @@ import { SpotlightCard } from './ReactBitsUI';
 
 interface HudOverlayProps {
   act: StoryAct;
+  gateOpened: boolean;
   navMode: NavMode;
   activeView: ActiveView;
   hoveredTarget: HoverTarget | null;
@@ -44,6 +45,7 @@ const DOMAIN_ICONS: Record<DomainId, React.ReactNode> = {
 
 export function HudOverlay({
   act,
+  gateOpened,
   navMode,
   activeView,
   hoveredTarget,
@@ -187,6 +189,46 @@ export function HudOverlay({
 
       {/* ==================== HOVER-TRIGGERED & FOCUSED MODALS ONLY ==================== */}
       <main className="relative mx-auto flex w-full max-w-7xl flex-1 items-center justify-between py-4">
+        {/* 0. WELCOME + MOVEMENT PROMPT AT CLOSED SANCTUARY GATE */}
+        {activeView === 'journey' && act === 'gateway' && !gateOpened && !hoveredTarget && (
+          <div className="flex w-full items-end justify-center h-full pb-2">
+            <div className="pointer-events-auto max-w-xl rounded-xl border border-white/15 bg-[#06070B]/75 px-6 py-4 backdrop-blur-xl text-center shadow-2xl">
+              <div className="inline-flex items-center gap-2 font-mono-code text-[10px] tracking-[0.2em] text-[#FDE68A]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48]" />
+                PW INSTITUTE OF INNOVATION · SANCTUARY GATE
+              </div>
+              <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F4F0] uppercase">
+                Welcome to PWIOI Tech Club
+              </h1>
+              <p className="mt-1.5 text-xs text-[#F4F4F0]/75">
+                Move forward to open the Sanctuary Gate and explore our domains &amp; arenas.
+              </p>
+
+              <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 font-mono-code text-[10px] text-[#F4F4F0]/85">
+                <span className="rounded border border-white/15 bg-white/5 px-2.5 py-1">
+                  <strong className="text-[#FDE68A]">W A S D</strong> / Arrows — Walk
+                </span>
+                <span className="rounded border border-white/15 bg-white/5 px-2.5 py-1">
+                  <strong className="text-[#FDE68A]">SHIFT</strong> — Sprint
+                </span>
+                <span className="rounded border border-white/15 bg-white/5 px-2.5 py-1">
+                  <strong className="text-[#FDE68A]">DRAG</strong> — Look 360°
+                </span>
+                <span className="rounded border border-white/15 bg-white/5 px-2.5 py-1">
+                  <strong className="text-[#FDE68A]">SCROLL</strong> — Open Gate &amp; Glide
+                </span>
+              </div>
+
+              <button
+                onClick={() => onJumpToScroll(0.32)}
+                className="mt-4 rounded bg-[#E11D48] px-5 py-2 font-mono-code text-[11px] font-semibold tracking-[0.18em] text-white hover:bg-[#F04E5E] transition cursor-pointer"
+              >
+                OPEN GATE &amp; ENTER →
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* 1. HOVERING OVER THE 3D GATEWAY / PWIOI ARCHWAY */}
         {hoveredGateway && (
           <div className="flex w-full justify-start">

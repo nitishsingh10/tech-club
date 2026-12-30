@@ -22,6 +22,7 @@ export function App() {
   const hoverClearTimerRef = useRef<number | null>(null);
 
   const [act, setAct] = useState<StoryAct>('gateway');
+  const [gateOpened, setGateOpened] = useState(false);
   const [navMode, setNavMode] = useState<NavMode>('spline');
   const [activeView, setActiveView] = useState<ActiveView>('journey');
   const [hoveredTarget, setHoveredTarget] = useState<HoverTarget | null>(null);
@@ -183,6 +184,7 @@ export function App() {
             activeView={activeView}
             currentActRef={currentActRef}
             onActChange={setAct}
+            onGateOpenChange={setGateOpened}
             onNavModeChange={setNavMode}
             scrubberInputRef={scrubberInputRef}
             scrubberPctRef={scrubberPctRef}
@@ -195,6 +197,7 @@ export function App() {
             onHoverTarget={handleHoverTarget}
             onEnterFromGateway={() => {
               isGateOpenRef.current = true;
+              setGateOpened(true);
               handleJumpToScroll(0.42);
             }}
           />
@@ -215,6 +218,7 @@ export function App() {
 
       <HudOverlay
         act={act}
+        gateOpened={gateOpened}
         navMode={navMode}
         activeView={activeView}
         hoveredTarget={hoveredTarget}

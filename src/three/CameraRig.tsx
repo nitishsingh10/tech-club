@@ -14,6 +14,7 @@ interface CameraRigProps {
   activeView: ActiveView;
   currentActRef: MutableRefObject<StoryAct>;
   onActChange: (act: StoryAct) => void;
+  onGateOpenChange: (open: boolean) => void;
   onNavModeChange: (mode: NavMode) => void;
   scrubberInputRef: MutableRefObject<HTMLInputElement | null>;
   scrubberPctRef: MutableRefObject<HTMLSpanElement | null>;
@@ -58,6 +59,7 @@ export function CameraRig({
   activeView,
   currentActRef,
   onActChange,
+  onGateOpenChange,
   onNavModeChange,
   scrubberInputRef,
   scrubberPctRef,
@@ -276,7 +278,11 @@ export function CameraRig({
       );
 
       // Open the PWIOI Tech Club gate when approaching/passing z < 24.0
-      isGateOpenRef.current = freePosRef.current.z < 24.0;
+      const shouldOpen = freePosRef.current.z < 24.0;
+      if (shouldOpen !== isGateOpenRef.current) {
+        isGateOpenRef.current = shouldOpen;
+        onGateOpenChange(shouldOpen);
+      }
 
       camera.position.lerp(freePosRef.current, 1 - Math.exp(-12 * dt));
       const lookQuat = new THREE.Quaternion().setFromEuler(
@@ -328,7 +334,11 @@ export function CameraRig({
     }
 
     const t = THREE.MathUtils.clamp(nextScroll, 0, 1);
-    isGateOpenRef.current = t > 0.04;
+    const shouldOpen = t > 0.04;
+    if (shouldOpen !== isGateOpenRef.current) {
+      isGateOpenRef.current = shouldOpen;
+      onGateOpenChange(shouldOpen);
+    }
     posCurve.getPointAt(t, tmpTargetPos);
     lookCurve.getPointAt(t, tmpTargetLook);
 

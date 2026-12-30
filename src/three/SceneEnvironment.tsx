@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
-import { createBasaltTextures } from './proceduralTextures';
+import { createAshlarStonePBR, createBasaltTextures } from './proceduralTextures';
 import { WorldScenery } from './WorldScenery';
 
 export function SceneEnvironment() {
   const basalt = useMemo(() => createBasaltTextures(), []);
+  const avenueStone = useMemo(() => createAshlarStonePBR([2, 26]), []);
 
   return (
     <>
@@ -102,7 +103,7 @@ export function SceneEnvironment() {
         />
       </mesh>
 
-      {/* Central Stone Flagstone Avenue */}
+      {/* Central Textured Flagstone Granite Avenue (replaces flat grey ramp) */}
       {[
         { z: 8.35, len: 51.3 },
         { z: -42.5, len: 27.6 },
@@ -110,12 +111,20 @@ export function SceneEnvironment() {
         <group key={i} position={[0, 0.015, seg.z]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[3.6, seg.len]} />
-            <meshStandardMaterial color="#272e42" roughness={0.58} metalness={0.16} />
+            <meshStandardMaterial
+              map={avenueStone.map}
+              normalMap={avenueStone.normalMap}
+              normalScale={new THREE.Vector2(1.0, 1.0)}
+              roughnessMap={avenueStone.roughnessMap}
+              color="#3d4558"
+              roughness={0.78}
+              metalness={0.12}
+            />
           </mesh>
           {[-1.88, 1.88].map((x) => (
             <mesh key={x} position={[x, 0.035, 0]} receiveShadow>
               <boxGeometry args={[0.16, 0.07, seg.len]} />
-              <meshStandardMaterial color="#3c455f" roughness={0.72} />
+              <meshStandardMaterial color="#2a3142" roughness={0.78} />
             </mesh>
           ))}
         </group>

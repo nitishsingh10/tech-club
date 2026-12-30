@@ -7,6 +7,7 @@ import {
   createMapleBranchTexture,
   createMistTexture,
   createPineBranchTexture,
+  createTerrainNormalMap,
   createTimberTexture,
   fbm2D,
 } from './proceduralTextures';
@@ -22,7 +23,7 @@ export function getValleyHeight(x: number, z: number): number {
   }
 
   const inPlazaZ = z < -28.5 && z > -58;
-  const flatHalfWidth = inPlazaZ ? 20.5 : 10.5;
+  const flatHalfWidth = inPlazaZ ? 20.8 : 10.8;
   const dx = Math.max(0, Math.abs(x) - flatHalfWidth);
 
   let dz = 0;
@@ -30,21 +31,25 @@ export function getValleyHeight(x: number, z: number): number {
   else if (z > 32) dz = z - 32;
 
   const distFromFlat = Math.hypot(dx, dz);
-  if (distFromFlat <= 0.1) return -0.04;
+  if (distFromFlat <= 0.1) return -0.05;
 
-  if (z < -62 && Math.abs(x) < 38) {
-    const shoreBlend = Math.min(1, (Math.abs(x) - 18) / 20);
-    if (shoreBlend < 0) return -0.65;
+  // Keep central far lake basin submerged for realistic mountain shoreline
+  if (z < -62 && Math.abs(x) < 34) {
+    const lakeFactor = Math.max(0, 1 - Math.abs(x) / 34);
+    if (lakeFactor > 0.35) return -0.65;
   }
 
-  const slope = Math.pow(Math.min(distFromFlat / 28, 1.55), 1.4) * 16.5;
-  const ridge =
-    Math.sin(x * 0.1 + z * 0.08) * 1.8 +
-    Math.cos(x * 0.21 - z * 0.16) * 0.85 +
-    Math.sin(x * 0.05 - z * 0.04) * 2.4;
+  // Ridged multifractal mountains (sharp peaks & rocky spurs instead of smooth clay)
+  const n1 = fbm2D(x * 0.024 + 11.2, z * 0.024 + 7.5, 4);
+  const ridge1 = Math.pow(1 - Math.abs(n1 * 2 - 1), 1.6);
+  const n2 = fbm2D(x * 0.065 + 3.1, z * 0.065 + 19.4, 3);
+  const ridge2 = 1 - Math.abs(n2 * 2 - 1);
 
-  const blend = Math.min(1, distFromFlat / 6);
-  return -0.04 + (slope + Math.max(0, ridge) * 0.95) * blend;
+  const baseRise = Math.pow(Math.min(distFromFlat / 42, 1.8), 1.25) * 19.5;
+  const mountainSculpt = ridge1 * 18.0 + ridge2 * 5.2;
+
+  const blend = Math.min(1, distFromFlat / 10);
+  return -0.05 + (baseRise * 0.55 + mountainSculpt * Math.min(1, distFromFlat / 24)) * blend;
 }
 
 export function getBridgeDeckHeight(z: number): number {
@@ -82,12 +87,38 @@ export function WorldScenery() {
 
   const ashlarPBR = useMemo(() => createAshlarStonePBR([14, 1]), []);
   const ashlarPlazaPBR = useMemo(() => createAshlarStonePBR([10, 1]), []);
+  const terrainNormal = useMemo(() => createTerrainNormalMap([36, 36]), []);
   const timber = useMemo(() => createTimberTexture(), []);
   const moonTex = useMemo(() => createFullMoonTextures(), []);
   const pineTex = useMemo(() => createPineBranchTexture(), []);
   const mapleTex = useMemo(() => createMapleBranchTexture(), []);
   const mistTex = useMemo(() => createMistTexture(), []);
   const rockGeo = useMemo(() => createOrganicRockGeometry(), []);
+
+  // Smooth Gaussian Moon Halo Shader (eliminates hard concentric ring edges)
+  const moonHaloMaterial = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv;
+        void main() {
+          float d = length(vUv - 0.5) * 2.0;
+          float glow = exp(-d * d * 5.2) * 0.34;
+          gl_FragColor = vec4(0.84, 0.90, 1.0, glow * smoothstep(1.0, 0.2, d));
+        }
+      `,
+    });
+  }, []);
 
   // 1. Bright Dawn Sky Dome Shader (No falling stars — clear blue zenith, sunlit dawn clouds & golden-peach horizon)
   const skyMaterial = useMemo(() => {
@@ -235,17 +266,18 @@ export function WorldScenery() {
     });
   }, []);
 
-  // 3. Bright Dawn Valley Terrain
+  // 3. Expanded 340x340 Ridged Rocky Mountain Valley Terrain (no square edge cutoff!)
   const terrainGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(180, 185, 118, 118);
+    const geo = new THREE.PlaneGeometry(340, 340, 144, 144);
     geo.rotateX(-Math.PI / 2);
-    geo.translate(0, 0, -40);
+    geo.translate(0, 0, -48);
 
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const mossCol = new THREE.Color('#324926');
-    const forestCol = new THREE.Color('#1d2c1b');
-    const slateMountainCol = new THREE.Color('#34425c');
+    const valleyMoss = new THREE.Color('#2c4223');
+    const forestFloor = new THREE.Color('#1a2818');
+    const graniteCliff = new THREE.Color('#3b4252');
+    const highPeak = new THREE.Color('#4d5568');
     const tmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -254,14 +286,17 @@ export function WorldScenery() {
       const y = getValleyHeight(x, z);
       pos.setY(i, y);
 
-      const n = fbm2D(x * 0.12 + 5, z * 0.12 + 9, 3);
-      if (y < 0.25) {
-        tmp.copy(forestCol);
-      } else if (y < 5.5) {
-        tmp.copy(mossCol).lerp(forestCol, n * 0.5);
+      const n = fbm2D(x * 0.09 + 5, z * 0.09 + 9, 3);
+      if (y < 0.4) {
+        tmp.copy(forestFloor);
+      } else if (y < 6.5) {
+        tmp.copy(valleyMoss).lerp(forestFloor, n * 0.55);
+      } else if (y < 14.0) {
+        const rockMix = Math.min(1, (y - 6.5) / 7.5);
+        tmp.copy(valleyMoss).lerp(graniteCliff, rockMix * (0.65 + n * 0.35));
       } else {
-        const rockMix = Math.min(1, (y - 5.5) / 8.5);
-        tmp.copy(mossCol).lerp(slateMountainCol, rockMix * (0.7 + n * 0.3));
+        const peakMix = Math.min(1, (y - 14.0) / 10.0);
+        tmp.copy(graniteCliff).lerp(highPeak, peakMix * 0.75);
       }
 
       colors[i * 3] = tmp.r;
@@ -428,8 +463,9 @@ export function WorldScenery() {
 
     if (pineTrunkRef.current && pineCardsRef.current) {
       pines.forEach((p, i) => {
-        dummy.position.set(p.pos[0], p.pos[1] + 2.2 * p.scale, p.pos[2]);
-        dummy.rotation.set(0, p.rot, (seededRandom(i) - 0.5) * 0.07);
+        // Sink root 0.65m into slope so no trunk ever floats on hillsides
+        dummy.position.set(p.pos[0], p.pos[1] + 1.55 * p.scale, p.pos[2]);
+        dummy.rotation.set(0, p.rot, (seededRandom(i) - 0.5) * 0.06);
         dummy.scale.set(p.scale, p.scale, p.scale);
         dummy.updateMatrix();
         pineTrunkRef.current!.setMatrixAt(i, dummy.matrix);
@@ -437,7 +473,7 @@ export function WorldScenery() {
         for (let c = 0; c < CARDS_PER_PINE; c++) {
           const tier = c / (CARDS_PER_PINE - 1);
           const cardScale = p.scale * (1.85 - tier * 0.9);
-          const yOff = (1.95 + tier * 3.15) * p.scale;
+          const yOff = (1.35 + tier * 3.0) * p.scale;
           const angle = p.rot + c * 1.15;
           dummy.position.set(
             p.pos[0] + Math.cos(angle) * 0.25 * p.scale,
@@ -536,7 +572,7 @@ export function WorldScenery() {
         />
       </points>
 
-      {/* ==================== FULL MOON HIGH UP IN THE SKY ==================== */}
+      {/* ==================== FULL MOON HIGH UP IN THE SKY (SMOOTH HALO, NO RINGS) ==================== */}
       <group position={[-18, 38, -88]}>
         <mesh>
           <sphereGeometry args={[5.8, 48, 48]} />
@@ -551,33 +587,20 @@ export function WorldScenery() {
             fog={false}
           />
         </mesh>
-        <mesh position={[0, 0, -0.5]}>
-          <circleGeometry args={[10.5, 48]} />
-          <meshBasicMaterial
-            color="#e2e8f0"
-            transparent
-            opacity={0.14}
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            fog={false}
-          />
-        </mesh>
-        <mesh position={[0, 0, -0.8]}>
-          <circleGeometry args={[17.5, 48]} />
-          <meshBasicMaterial
-            color="#bae6fd"
-            transparent
-            opacity={0.07}
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-            fog={false}
-          />
+        <mesh position={[0, 0, -0.6]} material={moonHaloMaterial}>
+          <planeGeometry args={[36, 36]} />
         </mesh>
       </group>
 
-      {/* Sculpted Dawn Valley Terrain */}
+      {/* Sculpted Rocky Dawn Valley Terrain */}
       <mesh geometry={terrainGeo} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.9} metalness={0.04} />
+        <meshStandardMaterial
+          vertexColors
+          normalMap={terrainNormal}
+          normalScale={new THREE.Vector2(1.75, 1.75)}
+          roughness={0.94}
+          metalness={0.04}
+        />
       </mesh>
 
       {/* ==================== CONTINUOUS FLOWING RIVER & FAR MOUNTAIN LAKE ==================== */}

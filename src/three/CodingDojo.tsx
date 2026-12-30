@@ -19,29 +19,31 @@ interface CodingDojoProps {
 }
 
 /**
- * Generates an authentic concave-eaved Japanese gable roof profile via ExtrudeGeometry.
+ * Generates a clean normalized-UV curved 4-sided Japanese Hip Roof (Yosemune / Irimoya)
+ * with upturned eaves and zero ExtrudeGeometry UV stretching or aliasing artifacts.
  */
-function createCurvedRoofGeometry(width: number, depth: number, height: number) {
-  const halfW = width / 2;
-  const shape = new THREE.Shape();
-  // Concave Japanese roof curve (terimukuri): steep upper slope flaring gently at eaves
-  shape.moveTo(-halfW, 0);
-  shape.quadraticCurveTo(-halfW * 0.45, height * 0.25, 0, height);
-  shape.quadraticCurveTo(halfW * 0.45, height * 0.25, halfW, 0);
-  shape.lineTo(halfW - 0.15, -0.22);
-  shape.quadraticCurveTo(halfW * 0.42, height * 0.14, 0, height - 0.26);
-  shape.quadraticCurveTo(-halfW * 0.42, height * 0.14, -halfW + 0.15, -0.22);
-  shape.closePath();
+function createJapaneseHipRoofGeometry(width: number, depth: number, height: number) {
+  const geo = new THREE.PlaneGeometry(width, depth, 28, 28);
+  geo.rotateX(-Math.PI / 2);
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: true,
-    bevelThickness: 0.06,
-    bevelSize: 0.04,
-    bevelSegments: 2,
-    curveSegments: 16,
-  });
-  geo.translate(0, 0, -depth / 2);
+  const pos = geo.attributes.position;
+  const halfW = width / 2;
+  const halfD = depth / 2;
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    const nx = Math.abs(x) / halfW;
+    const nz = Math.abs(z) / halfD;
+    // Distance from center ridge in normalized [0..1]
+    const radial = Math.max(nx, nz);
+    // Concave Japanese roof curve (steep near peak, gently flared outward at eaves)
+    const slope = Math.pow(1 - radial, 1.35) * height;
+    // Slight upturned corner flare (sori) at outer corners
+    const cornerFlare = Math.pow(nx * nz, 2.0) * 0.34;
+    pos.setY(i, slope + cornerFlare);
+  }
+
   geo.computeVertexNormals();
   return geo;
 }
@@ -55,7 +57,7 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
 
   const timber = useMemo(() => createTimberTexture(), []);
   const stonePBR = useMemo(() => createAshlarStonePBR([4, 1]), []);
-  const kawaraPBR = useMemo(() => createKawaraRoofPBR([7, 5]), []);
+  const kawaraPBR = useMemo(() => createKawaraRoofPBR([4, 3]), []);
   const shojiTex = useMemo(() => createShojiTexture(), []);
   const tatamiTex = useMemo(() => createTatamiTexture(), []);
   const bannerTex = useMemo(() => createDojoBannerTexture(), []);
@@ -64,8 +66,8 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
     []
   );
 
-  const lowerRoofGeo = useMemo(() => createCurvedRoofGeometry(12.2, 9.6, 1.35), []);
-  const upperRoofGeo = useMemo(() => createCurvedRoofGeometry(8.8, 6.8, 1.65), []);
+  const lowerRoofGeo = useMemo(() => createJapaneseHipRoofGeometry(12.2, 10.2, 1.45), []);
+  const upperRoofGeo = useMemo(() => createJapaneseHipRoofGeometry(8.2, 6.6, 1.45), []);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -120,7 +122,7 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
         <meshStandardMaterial
           map={stonePBR.map}
           normalMap={stonePBR.normalMap}
-          normalScale={new THREE.Vector2(1.2, 1.2)}
+          normalScale={new THREE.Vector2(1.0, 1.0)}
           roughnessMap={stonePBR.roughnessMap}
           roughness={0.88}
         />
@@ -130,7 +132,7 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
         <meshStandardMaterial
           map={timber.map}
           normalMap={timber.normalMap}
-          color="#42281c"
+          color="#462a1d"
           roughness={0.58}
         />
       </mesh>
@@ -176,14 +178,14 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
         </mesh>
         <mesh position={[0, 4.5, 0]} castShadow>
           <boxGeometry args={[6.2, 0.32, 0.46]} />
-          <meshStandardMaterial color="#0D1018" roughness={0.45} metalness={0.45} />
+          <meshStandardMaterial color="#121622" roughness={0.45} metalness={0.45} />
         </mesh>
         <mesh position={[0, 4.28, 0]} castShadow>
           <boxGeometry args={[5.7, 0.18, 0.34]} />
           <meshStandardMaterial color="#be123c" roughness={0.35} />
         </mesh>
         <RoundedBox position={[0, 4.02, 0.15]} args={[2.15, 0.52, 0.1]} radius={0.03} castShadow>
-          <meshStandardMaterial color="#0D1018" roughness={0.4} metalness={0.5} />
+          <meshStandardMaterial color="#111520" roughness={0.4} metalness={0.5} />
         </RoundedBox>
         <Text
           position={[0, 4.03, 0.22]}
@@ -226,7 +228,7 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
           </mesh>
         ))}
 
-        {/* Timber Columns & Rafter Brackets */}
+        {/* Timber Columns */}
         {[
           [-4.3, -3.4],
           [4.3, -3.4],
@@ -279,21 +281,6 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
         </mesh>
 
         <pointLight position={[0, 3.0, 0]} intensity={13} distance={14} color="#FDE68A" />
-
-        {/* Subtle Volumetric Doorway Light Shaft when hovered/entered */}
-        {highlight && (
-          <mesh position={[0, 1.35, 5.2]} rotation={[Math.PI / 2.4, 0, 0]}>
-            <coneGeometry args={[2.8, 5.5, 24, 1, true]} />
-            <meshBasicMaterial
-              color="#FDE68A"
-              transparent
-              opacity={0.07}
-              depthWrite={false}
-              side={THREE.DoubleSide}
-              blending={THREE.AdditiveBlending}
-            />
-          </mesh>
-        )}
 
         {/* Rear Tokonoma Scroll & Katana Altar */}
         <mesh position={[0, 2.2, -3.28]}>
@@ -349,11 +336,36 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
           </group>
         ))}
 
-        {/* ==================== CURVED KAWARA TILED PAGODA ROOF ==================== */}
+        {/* ==================== CLEAN CURVED JAPANESE HIP-AND-GABLE ROOF ==================== */}
         <group position={[0, 4.02, 0]}>
-          {/* Exposed Timber Eave Rafters */}
-          <mesh position={[0, -0.05, 0]} castShadow>
-            <boxGeometry args={[9.4, 0.16, 7.6]} />
+          {/* Exposed Dark Cedar Eave Soffit & Rafters */}
+          <mesh position={[0, -0.06, 0]} castShadow>
+            <boxGeometry args={[10.4, 0.16, 8.6]} />
+            <meshStandardMaterial
+              map={timber.map}
+              normalMap={timber.normalMap}
+              color="#261710"
+              roughness={0.68}
+            />
+          </mesh>
+
+          {/* Lower Hip Roof Tier (Normalized UVs — zero noisy speckling) */}
+          <mesh geometry={lowerRoofGeo} position={[0, 0.02, 0]} castShadow receiveShadow>
+            <meshStandardMaterial
+              map={kawaraPBR.map}
+              normalMap={kawaraPBR.normalMap}
+              normalScale={new THREE.Vector2(0.45, 0.45)}
+              roughnessMap={kawaraPBR.roughnessMap}
+              color="#202634"
+              roughness={0.52}
+              metalness={0.22}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+
+          {/* Upper Attic Collar Framing */}
+          <mesh position={[0, 1.05, 0]} castShadow>
+            <boxGeometry args={[6.2, 0.7, 4.8]} />
             <meshStandardMaterial
               map={timber.map}
               normalMap={timber.normalMap}
@@ -362,38 +374,28 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
             />
           </mesh>
 
-          {/* Lower Concave Eave Tier */}
-          <mesh geometry={lowerRoofGeo} position={[0, 0.05, 0]} castShadow receiveShadow>
+          {/* Upper Curved Roof Tier */}
+          <mesh geometry={upperRoofGeo} position={[0, 1.25, 0]} castShadow receiveShadow>
             <meshStandardMaterial
               map={kawaraPBR.map}
               normalMap={kawaraPBR.normalMap}
-              normalScale={new THREE.Vector2(1.4, 1.4)}
+              normalScale={new THREE.Vector2(0.45, 0.45)}
               roughnessMap={kawaraPBR.roughnessMap}
-              roughness={0.62}
-              metalness={0.28}
-            />
-          </mesh>
-
-          {/* Upper Gable Tier */}
-          <mesh geometry={upperRoofGeo} position={[0, 1.05, 0]} castShadow receiveShadow>
-            <meshStandardMaterial
-              map={kawaraPBR.map}
-              normalMap={kawaraPBR.normalMap}
-              normalScale={new THREE.Vector2(1.4, 1.4)}
-              roughnessMap={kawaraPBR.roughnessMap}
-              roughness={0.62}
-              metalness={0.28}
+              color="#1d2230"
+              roughness={0.52}
+              metalness={0.22}
+              side={THREE.DoubleSide}
             />
           </mesh>
 
           {/* Heavy Ridge Beam & Golden Shibi / Onigawara Finials */}
-          <mesh position={[0, 2.75, 0]} castShadow>
-            <boxGeometry args={[0.38, 0.34, 7.1]} />
-            <meshStandardMaterial color="#181c26" roughness={0.42} metalness={0.55} />
+          <mesh position={[0, 2.74, 0]} castShadow>
+            <boxGeometry args={[2.2, 0.26, 0.34]} />
+            <meshStandardMaterial color="#181c26" roughness={0.45} metalness={0.45} />
           </mesh>
-          {[-3.45, 3.45].map((rz) => (
-            <mesh key={rz} position={[0, 2.95, rz]} castShadow>
-              <boxGeometry args={[0.42, 0.44, 0.32]} />
+          {[-1.15, 1.15].map((rx) => (
+            <mesh key={rx} position={[rx, 2.9, 0]} castShadow>
+              <boxGeometry args={[0.26, 0.36, 0.38]} />
               <meshStandardMaterial color="#F5B971" roughness={0.25} metalness={0.88} />
             </mesh>
           ))}
@@ -417,11 +419,10 @@ export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProp
         ))}
       </group>
 
-      {/* Ground Waypoint Sign (appears only on hover) */}
       {hovered && !isEntered && (
         <group position={[0, 0.85, 8.4]}>
           <RoundedBox args={[3.1, 0.58, 0.1]} radius={0.04} castShadow>
-            <meshStandardMaterial color="#090B10" roughness={0.4} metalness={0.55} />
+            <meshStandardMaterial color="#111520" roughness={0.4} metalness={0.55} />
           </RoundedBox>
           <Text position={[0, 0.07, 0.07]} fontSize={0.19} color="#F4F4F0" fontWeight={700}>
             ENTER CODING DOJO

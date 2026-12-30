@@ -105,25 +105,25 @@ export function createBasaltTextures(repeat: [number, number] = [14, 14]) {
       const edgeDist = Math.min(lx, tileSize - lx, ly, tileSize - ly);
       const seam = edgeDist < 3.5 ? edgeDist / 3.5 : 1.0;
 
-      // Multi-scale stone surface relief + organic puddle mask
-      const grain = fbm2D(x * 0.045, y * 0.045, 4);
-      const micro = fbm2D(x * 0.18, y * 0.18, 2);
-      const puddleNoise = fbm2D(x * 0.014 + 12.3, y * 0.014 + 4.7, 3);
-      const isWetPuddle = puddleNoise > 0.55 && seam > 0.6;
+      // Subtle wet slate variation (no harsh black/white noise speckles)
+      const grain = fbm2D(x * 0.04, y * 0.04, 4);
+      const micro = fbm2D(x * 0.12, y * 0.12, 2);
+      const puddleNoise = fbm2D(x * 0.015 + 12.3, y * 0.015 + 4.7, 3);
+      const wetFactor = Math.max(0, Math.min(1, (puddleNoise - 0.48) * 3.2));
 
-      const h = seam * (0.62 + grain * 0.28 + micro * 0.1);
+      const h = seam * (0.68 + grain * 0.22 + micro * 0.08);
       height[idx] = h;
 
-      // Albedo (wet stone is darker)
-      const base = isWetPuddle ? 14 : 24 + grain * 18;
+      // Rich charcoal-slate tones
+      const base = (32 + grain * 14) * (1 - wetFactor * 0.28);
       const cIdx = idx * 4;
-      colorData[cIdx] = Math.round(base * 0.88 * (0.45 + 0.55 * seam));
-      colorData[cIdx + 1] = Math.round(base * 0.94 * (0.45 + 0.55 * seam));
-      colorData[cIdx + 2] = Math.round((base + 6) * (0.45 + 0.55 * seam));
+      colorData[cIdx] = Math.round(base * 0.9 * (0.55 + 0.45 * seam));
+      colorData[cIdx + 1] = Math.round(base * 0.96 * (0.55 + 0.45 * seam));
+      colorData[cIdx + 2] = Math.round((base + 8) * (0.55 + 0.45 * seam));
       colorData[cIdx + 3] = 255;
 
-      // Roughness: puddles mirror-like (~24/255), dry stone (~185/255)
-      const roughVal = isWetPuddle ? 22 + micro * 18 : 165 + (1 - grain) * 60;
+      // Smooth wet sheen transition (65..175 instead of extreme mirror speckles)
+      const roughVal = Math.round(170 - wetFactor * 105 + micro * 18);
       roughData[cIdx] = roughVal;
       roughData[cIdx + 1] = roughVal;
       roughData[cIdx + 2] = roughVal;
@@ -143,7 +143,7 @@ export function createBasaltTextures(repeat: [number, number] = [14, 14]) {
     t.needsUpdate = true;
   });
 
-  const normalMap = heightToNormalTexture(height, size, 2.8, repeat);
+  const normalMap = heightToNormalTexture(height, size, 1.35, repeat);
   return { map, normalMap, roughnessMap };
 }
 
@@ -243,16 +243,16 @@ export function createTimberTexture() {
 }
 
 /**
- * Japanese Kawara curved ceramic roof tile PBR maps (map + normalMap + roughnessMap).
+ * Japanese Kawara curved ceramic roof tile PBR maps (clean satin charcoal slate, no aliasing noise).
  */
-export function createKawaraRoofPBR(repeat: [number, number] = [6, 4]) {
+export function createKawaraRoofPBR(repeat: [number, number] = [5, 3]) {
   const size = 256;
   const height = new Float32Array(size * size);
   const colorData = new Uint8Array(size * size * 4);
   const roughData = new Uint8Array(size * size * 4);
 
-  const cols = 8;
-  const rows = 6;
+  const cols = 10;
+  const rows = 8;
   const colW = size / cols;
   const rowH = size / rows;
 
@@ -262,20 +262,18 @@ export function createKawaraRoofPBR(repeat: [number, number] = [6, 4]) {
       const u = (x % colW) / colW;
       const v = (y % rowH) / rowH;
 
-      // Curved barrel tile wave + horizontal lap step
-      const barrel = Math.sin(u * Math.PI) * 0.55 + (u > 0.82 || u < 0.18 ? 0.35 : 0);
-      const lap = v < 0.14 ? v / 0.14 : 1.0 - v * 0.25;
-      const dust = fbm2D(x * 0.05, y * 0.05, 3);
+      const barrel = Math.sin(u * Math.PI) * 0.65;
+      const lap = v < 0.12 ? v / 0.12 : 1.0 - v * 0.18;
       height[idx] = barrel * lap;
 
       const cIdx = idx * 4;
-      const shade = 20 + height[idx] * 22 + dust * 10;
-      colorData[cIdx] = Math.round(shade * 0.95);
+      const shade = 24 + height[idx] * 14;
+      colorData[cIdx] = Math.round(shade * 0.94);
       colorData[cIdx + 1] = Math.round(shade * 0.98);
-      colorData[cIdx + 2] = Math.round(shade * 1.1);
+      colorData[cIdx + 2] = Math.round(shade * 1.12);
       colorData[cIdx + 3] = 255;
 
-      const rv = Math.round(85 + dust * 70);
+      const rv = 128;
       roughData[cIdx] = rv;
       roughData[cIdx + 1] = rv;
       roughData[cIdx + 2] = rv;
@@ -294,8 +292,24 @@ export function createKawaraRoofPBR(repeat: [number, number] = [6, 4]) {
     t.needsUpdate = true;
   });
 
-  const normalMap = heightToNormalTexture(height, size, 3.6, repeat);
+  const normalMap = heightToNormalTexture(height, size, 1.1, repeat);
   return { map, normalMap, roughnessMap };
+}
+
+/**
+ * Generates rocky strata & forest floor normal map so mountains never look like smooth clay.
+ */
+export function createTerrainNormalMap(repeat: [number, number] = [28, 28]) {
+  const size = 256;
+  const height = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const n1 = fbm2D(x * 0.05, y * 0.05, 4);
+      const ridge = 1 - Math.abs(fbm2D(x * 0.08 + 4, y * 0.08 + 2, 3) * 2 - 1);
+      height[y * size + x] = n1 * 0.6 + ridge * 0.4;
+    }
+  }
+  return heightToNormalTexture(height, size, 3.0, repeat);
 }
 
 /**

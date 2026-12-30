@@ -1,233 +1,379 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
-import * as THREE from 'three';
-import { ActiveView, DomainId, EventId } from './data/clubData';
-import { SceneEnvironment } from './three/SceneEnvironment';
-import { GatewayAndNexus } from './three/GatewayAndNexus';
-import { CodingDojo } from './three/CodingDojo';
-import { GarudaEagle } from './three/GarudaEagle';
-import { CameraRig, NavMode, StoryAct } from './three/CameraRig';
-import { HudOverlay } from './components/HudOverlay';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Gamepad2,
+  Map,
+  Maximize,
+  Menu,
+  Minimize,
+  Mouse,
+} from 'lucide-react';
+import type { Walk } from './three/walk';
+import { World } from './components/World';
+import { PanelContent } from './components/PanelContent';
+import { CLUB_INFO, DOMAINS, EVENTS, type DomainInfo } from './data/clubData';
+import { places, type Panel } from './data/world';
 
-export type HoverTarget = 'gateway' | DomainId | EventId;
+function locationIndex() {
+  return Math.max(
+    0,
+    places.findIndex((p) => '#' + p.id === location.hash),
+  );
+}
+
+function getSolved(): number[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem('pwioi:seals') || '[]');
+    return places.flatMap((p, i) => (Array.isArray(saved) && saved.includes(p.id) ? [i] : []));
+  } catch {
+    return [];
+  }
+}
+
+function Sound() {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [error, setError] = useState(false);
+  return (
+    <button
+      className="sound"
+      aria-label="Forest sounds"
+      aria-pressed={playing}
+      onClick={async () => {
+        const player = audio.current!;
+        if (!player.paused) return player.pause();
+        try {
+          setError(false);
+          await player.play();
+        } catch {
+          setError(true);
+        }
+      }}
+    >
+      <audio
+        ref={audio}
+        src="/forest.mp3"
+        loop
+        preload="none"
+        onPlaying={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
+      <span className="wave" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </span>
+      <span className="sound-label">{error ? 'Retry' : playing ? 'Sound on' : 'Sound off'}</span>
+    </button>
+  );
+}
 
 export function App() {
-  const targetScrollRef = useRef(0);
-  const navModeRef = useRef<NavMode>('spline');
-  const isGateOpenRef = useRef(false);
-  const currentActRef = useRef<StoryAct>('gateway');
-  const scrubberInputRef = useRef<HTMLInputElement | null>(null);
-  const scrubberPctRef = useRef<HTMLSpanElement | null>(null);
-  const touchYRef = useRef<number | null>(null);
-  const hoverClearTimerRef = useRef<number | null>(null);
-
-  const [act, setAct] = useState<StoryAct>('gateway');
-  const [gateOpened, setGateOpened] = useState(false);
-  const [navMode, setNavMode] = useState<NavMode>('spline');
-  const [activeView, setActiveView] = useState<ActiveView>('journey');
-  const [hoveredTarget, setHoveredTarget] = useState<HoverTarget | null>(null);
-
-  const handleHoverTarget = useCallback((target: HoverTarget | null) => {
-    if (hoverClearTimerRef.current !== null) {
-      window.clearTimeout(hoverClearTimerRef.current);
-      hoverClearTimerRef.current = null;
-    }
-
-    if (target) {
-      setHoveredTarget(target);
-    } else {
-      hoverClearTimerRef.current = window.setTimeout(() => {
-        setHoveredTarget(null);
-      }, 120);
-    }
+  const [index, setIndex] = useState(locationIndex);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [domain, setDomain] = useState<DomainInfo>();
+  const [nearby, setNearby] = useState(-1);
+  const openDomain = useCallback((id: number) => {
+    setDomain(DOMAINS[id]);
+    setPanel('detail');
+  }, []);
+  const [solved, setSolved] = useState(getSolved);
+  const [full, setFull] = useState(false);
+  const [eventsOpen, setEventsOpen] = useState(false);
+  const eventsNav = useRef<HTMLDivElement>(null);
+  const place = places[index];
+  const event = index === 3 ? EVENTS['coding-dojo'] : index === 4 ? EVENTS.garuda : undefined;
+  const [walking, setWalking] = useState(false);
+  const [request, setRequest] = useState<{ to: number; free?: boolean }>({ to: index });
+  const walker = useRef<Walk | null>(null);
+  const beacon = useRef<HTMLButtonElement>(null);
+  const notify = useCallback((to: number, free: boolean) => {
+    setWalking(free);
+    setIndex(to);
+    setDomain(undefined);
+    if (locationIndex() !== to) history.replaceState(null, '', '#' + places[to].id);
+  }, []);
+  const last = index === places.length - 1;
+  const travel = useCallback((to: number) => {
+    if (!places[to]) return;
+    setEventsOpen(false);
+    setPanel(null);
+    if (locationIndex() !== to) history.pushState(null, '', '#' + places[to].id);
+    setRequest({ to });
   }, []);
 
   useEffect(() => {
-    const onWheel = (e: WheelEvent) => {
-      const targetEl = e.target as HTMLElement | null;
-      if (targetEl?.closest('.custom-scroll')) return;
-
-      e.preventDefault();
-      navModeRef.current = 'spline';
-      setNavMode('spline');
-      setActiveView((prev) => (prev !== 'journey' ? 'journey' : prev));
-      targetScrollRef.current = THREE.MathUtils.clamp(
-        targetScrollRef.current + e.deltaY * 0.0008,
-        0,
-        1
-      );
-    };
-
-    const onTouchStart = (e: TouchEvent) => {
-      touchYRef.current = e.touches[0]?.clientY ?? null;
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      const targetEl = e.target as HTMLElement | null;
-      if (targetEl?.closest('.custom-scroll')) return;
-      if (touchYRef.current === null) return;
-
-      const currentY = e.touches[0]?.clientY ?? touchYRef.current;
-      const dy = touchYRef.current - currentY;
-      touchYRef.current = currentY;
-
-      navModeRef.current = 'spline';
-      setNavMode('spline');
-      setActiveView((prev) => (prev !== 'journey' ? 'journey' : prev));
-      targetScrollRef.current = THREE.MathUtils.clamp(
-        targetScrollRef.current + dy * 0.0024,
-        0,
-        1
-      );
-    };
-
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setActiveView('journey');
-        if (document.pointerLockElement) {
-          document.exitPointerLock();
-        }
-      }
-      if (
-        ['w', 'a', 's', 'd', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase()) &&
-        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)
-      ) {
-        setActiveView((prev) => (prev !== 'journey' ? 'journey' : prev));
-      }
-    };
-
-    window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: true });
-    window.addEventListener('keydown', onKeyDown);
-
+    function onHash() {
+      travel(locationIndex());
+    }
+    function onFull() {
+      setFull(!!document.fullscreenElement);
+    }
+    function dismiss(e: Event) {
+      if (!eventsNav.current?.contains(e.target as Node)) setEventsOpen(false);
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+      if (e.key === 'Escape') setEventsOpen(false);
+      if (e.code === 'KeyM') setPanel('map');
+      if (e.code === 'KeyE') setPanel('quest');
+      if (e.key === '?') setPanel('controls');
+      if (e.code === 'KeyF') walker.current?.toggleInfo();
+    }
+    window.addEventListener('hashchange', onHash);
+    document.addEventListener('fullscreenchange', onFull);
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
+    document.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('keydown', onKeyDown);
-      if (hoverClearTimerRef.current !== null) {
-        window.clearTimeout(hoverClearTimerRef.current);
-      }
+      window.removeEventListener('hashchange', onHash);
+      document.removeEventListener('fullscreenchange', onFull);
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('focusin', dismiss);
+      document.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [travel]);
 
-  const handleJumpToScroll = (p: number) => {
-    navModeRef.current = 'spline';
-    setNavMode('spline');
-    targetScrollRef.current = THREE.MathUtils.clamp(p, 0, 1);
-  };
-
-  const handleSelectView = (view: ActiveView) => {
-    setActiveView(view);
-    if (view === 'coding-dojo' || view === 'garuda') {
-      isGateOpenRef.current = true;
-      navModeRef.current = 'spline';
-      setNavMode('spline');
-      targetScrollRef.current = 0.95;
-    } else if (
-      view === 'web-dev' ||
-      view === 'cp' ||
-      view === 'aiml' ||
-      view === 'open-source'
-    ) {
-      isGateOpenRef.current = true;
-      navModeRef.current = 'spline';
-      setNavMode('spline');
-      targetScrollRef.current = 0.44;
+  function solve() {
+    const updated = [...solved, index];
+    setSolved(updated);
+    try {
+      localStorage.setItem('pwioi:seals', JSON.stringify(updated.map((i) => places[i].id)));
+    } catch {
+      /* Still keep progress for this visit. */
     }
-  };
-
-  const handleToggleWalkMode = () => {
-    if (navModeRef.current === 'free') {
-      navModeRef.current = 'spline';
-      setNavMode('spline');
-      if (document.pointerLockElement) document.exitPointerLock();
-    } else {
-      setActiveView('journey');
-      navModeRef.current = 'free';
-      setNavMode('free');
-    }
-  };
-
-  const selectedDomain =
-    activeView === 'web-dev' ||
-    activeView === 'cp' ||
-    activeView === 'aiml' ||
-    activeView === 'open-source'
-      ? activeView
-      : null;
+  }
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#141c33]">
-      <Canvas
-        shadows="soft"
-        dpr={[1, 1.5]}
-        camera={{ fov: 52, near: 0.1, far: 200, position: [0, 3.1, 27.5] }}
-        gl={{
-          antialias: true,
-          powerPreference: 'high-performance',
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.56,
-        }}
-        onPointerMissed={() => {
-          setHoveredTarget(null);
-          if (activeView !== 'journey') setActiveView('journey');
-        }}
-      >
-        <Suspense fallback={null}>
-          <SceneEnvironment />
-          <CameraRig
-            targetScrollRef={targetScrollRef}
-            navModeRef={navModeRef}
-            isGateOpenRef={isGateOpenRef}
-            activeView={activeView}
-            currentActRef={currentActRef}
-            onActChange={setAct}
-            onGateOpenChange={setGateOpened}
-            onNavModeChange={setNavMode}
-            scrubberInputRef={scrubberInputRef}
-            scrubberPctRef={scrubberPctRef}
-          />
-
-          <GatewayAndNexus
-            selectedDomain={selectedDomain}
-            isGateOpenRef={isGateOpenRef}
-            onSelectDomain={(id) => handleSelectView(id)}
-            onHoverTarget={handleHoverTarget}
-            onEnterFromGateway={() => {
-              isGateOpenRef.current = true;
-              setGateOpened(true);
-              handleJumpToScroll(0.42);
-            }}
-          />
-
-          <CodingDojo
-            isEntered={activeView === 'coding-dojo'}
-            onEnter={() => handleSelectView('coding-dojo')}
-            onHoverChange={(h) => handleHoverTarget(h ? 'coding-dojo' : null)}
-          />
-
-          <GarudaEagle
-            isFocused={activeView === 'garuda'}
-            onSelect={() => handleSelectView('garuda')}
-            onHoverChange={(h) => handleHoverTarget(h ? 'garuda' : null)}
-          />
-        </Suspense>
-      </Canvas>
-
-      <HudOverlay
-        act={act}
-        gateOpened={gateOpened}
-        navMode={navMode}
-        activeView={activeView}
-        hoveredTarget={hoveredTarget}
-        scrubberInputRef={scrubberInputRef}
-        scrubberPctRef={scrubberPctRef}
-        onJumpToScroll={handleJumpToScroll}
-        onSelectView={handleSelectView}
-        onToggleWalkMode={handleToggleWalkMode}
+    <div className={'app ' + place.id + (walking ? ' walking' : '')}>
+      <World
+        onNearby={setNearby}
+        onDomain={openDomain}
+        walker={walker}
+        request={request}
+        notify={notify}
+        paused={!!panel}
+        beacon={beacon}
       />
+      <header>
+        <button className="brand" onClick={() => travel(0)} aria-label="PW IOI Tech Club home">
+          <img src="/mark.svg" alt="" />
+          <span>
+            PW IOI<small>Tech Club</small>
+          </span>
+        </button>
+        <nav aria-label="Main">
+          {places.slice(0, 3).map((p, i) => (
+            <button key={p.id} aria-current={index === i ? 'page' : undefined} onClick={() => travel(i)}>
+              {p.section}
+            </button>
+          ))}
+          <div ref={eventsNav}>
+            <button
+              aria-current={event ? 'page' : undefined}
+              aria-expanded={eventsOpen}
+              onClick={() => setEventsOpen(!eventsOpen)}
+            >
+              Events <ChevronDown size={14} />
+            </button>
+            {eventsOpen && (
+              <div className="events-menu">
+                <button onClick={() => travel(3)}>
+                  Coding Dojo <ChevronRight size={15} />
+                </button>
+                <button onClick={() => travel(4)}>
+                  Garuda <ChevronRight size={15} />
+                </button>
+              </div>
+            )}
+          </div>
+        </nav>
+        <div className="header-actions">
+          <button className="outline" onClick={() => setPanel('join')}>
+            Join the Club <ArrowUpRight size={17} />
+          </button>
+          <button className="mobile-menu" aria-label="Open menu" onClick={() => setPanel('menu')}>
+            <Menu />
+          </button>
+        </div>
+      </header>
+
+      <main hidden={walking} key={index} aria-label={place.name}>
+        <section className="hero">
+          <span className="kicker">
+            {index === 0
+              ? CLUB_INFO.institute
+              : index === 1
+                ? 'About the club'
+                : index === 2
+                  ? 'Our domains'
+                  : index === 3
+                    ? 'Weekly event'
+                    : 'Annual hackathon'}
+          </span>
+          {index === 0 && (
+            <>
+              <h1>
+                PW IOI
+                <br />
+                Tech Club<span>.</span>
+              </h1>
+              <p>A student-led community of developers, creators, and problem solvers at PW IOI.</p>
+              <div className="actions">
+                <button className="primary" onClick={() => setRequest({ to: 1, free: true })}>
+                  Enter the World <ArrowRight size={20} />
+                </button>
+                <button className="controls" onClick={() => setPanel('controls')}>
+                  <Gamepad2 size={23} strokeWidth={1.6} /> Controls
+                </button>
+              </div>
+            </>
+          )}
+          {index === 1 && (
+            <>
+              <h1>
+                The Club<span>.</span>
+              </h1>
+              <p>
+                After class, we meet in the lab to build campus apps, train models, and tackle programming
+                contests together.
+              </p>
+              <div className="stats">
+                {CLUB_INFO.stats.map((stat) => (
+                  <div key={stat.label}>
+                    <b>{stat.value}</b>
+                    {stat.label}
+                  </div>
+                ))}
+              </div>
+              <button className="primary" onClick={() => travel(2)}>
+                Explore Domains <ArrowRight size={20} />
+              </button>
+            </>
+          )}
+          {index === 2 && (
+            <>
+              <h1>
+                Domains<span>.</span>
+              </h1>
+              <div className="domains-list">
+                {DOMAINS.map((d, id) => (
+                  <button key={d.id} onClick={() => openDomain(id)}>
+                    <small>{d.code}</small> {d.name}
+                    <ArrowUpRight size={18} />
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {event && (
+            <>
+              <h1>
+                {index === 3 ? 'Coding Dojo' : 'Garuda'}
+                <span>.</span>
+              </h1>
+              <p>
+                {index === 3
+                  ? 'Face a new coding opponent every Saturday. Solve timed challenges, review your code with mentors, and earn your next belt.'
+                  : 'Team up for our annual 36-hour hackathon. Build a working prototype and demo it to the jury at the Garuda Summit.'}
+              </p>
+              <div className="actions">
+                <button className="primary" onClick={() => setPanel('detail')}>
+                  Event Details <ArrowUpRight size={18} />
+                </button>
+                <button className="controls" onClick={() => travel(last ? 3 : 4)}>
+                  {last ? 'Coding Dojo' : 'Garuda'} <ArrowRight size={16} />
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      </main>
+      <button
+        ref={beacon}
+        className={'beacon' + (solved.includes(index) ? ' solved' : '')}
+        onClick={() => setPanel('quest')}
+        aria-label={'Challenge at ' + place.name}
+      >
+        <span>{solved.includes(index) ? <Check size={15} /> : <i />}</span>
+        <small>
+          {solved.includes(index) ? 'Seal collected' : 'Try challenge'} <kbd>E</kbd>
+        </small>
+      </button>
+      <footer>
+        <button
+          className="location"
+          onClick={() => setPanel('map')}
+          aria-label={'World map, ' + place.name}
+        >
+          <span className="map-icon">
+            <Map size={21} strokeWidth={1.6} />
+          </span>
+          <span aria-live="polite">
+            <small>
+              Location 0{index + 1} <em>/ 05</em>
+            </small>
+            {place.name}
+          </span>
+        </button>
+        <button
+          className="scroll"
+          aria-label={walking ? 'View location info' : 'Walking controls'}
+          onClick={() => (walking ? walker.current?.toggleInfo() : setPanel('controls'))}
+        >
+          {walking ? <Gamepad2 size={20} /> : <Mouse size={20} />}
+          <span>
+            {walking
+              ? 'View ' + (index === 0 ? 'home' : index === 1 ? 'club' : index === 2 ? 'domains' : 'event')
+              : 'WASD to walk · Drag to look'}
+          </span>
+          {walking && <kbd>F</kbd>}
+        </button>
+        <div className="tools">
+          <Sound />
+          {document.fullscreenEnabled && (
+            <>
+              <div className="divider" />
+              <button
+                className="fullscreen"
+                aria-label={full ? 'Exit fullscreen' : 'Enter fullscreen'}
+                onClick={() => {
+                  if (full) void document.exitFullscreen();
+                  else void document.documentElement.requestFullscreen();
+                }}
+              >
+                {full ? <Minimize size={20} /> : <Maximize size={20} />}
+              </button>
+            </>
+          )}
+        </div>
+      </footer>
+      {walking && nearby >= 0 && (
+        <button className="inspect" onClick={() => openDomain(nearby)}>
+          <kbd>R</kbd> {DOMAINS[nearby].name} <ArrowUpRight size={16} />
+        </button>
+      )}
+      {panel && (
+        <PanelContent
+          key={panel}
+          panel={panel}
+          setPanel={setPanel}
+          travel={travel}
+          index={index}
+          solved={solved}
+          solve={solve}
+          domain={domain}
+          event={event}
+        />
+      )}
     </div>
   );
 }

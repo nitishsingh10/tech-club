@@ -254,14 +254,15 @@ export function GatewayAndNexus({ selectedDomain, onSelectDomain }: GatewayAndNe
       </group>
 
       {/* ==================== ACT 1: COURTYARD PAVILION & 4 DOMAINS ==================== */}
-      {/* Clean timber-and-slate pavilion colonnade markers */}
-      {[-2.5, -13.5].map((z) => (
+      {/* Stone Lanterns lining the courtyard path */}
+      {[10.5, 3.0, -4.5, -12.5, -29.5].map((z) => (
         <group key={z} position={[0, 0, z]}>
-          <StoneLantern position={[-8.8, 0, 0]} />
-          <StoneLantern position={[8.8, 0, 0]} />
+          <StoneLantern position={[-8.4, 0, 0]} />
+          <StoneLantern position={[8.4, 0, 0]} />
         </group>
       ))}
-      <pointLight position={[0, 4.5, -8.5]} intensity={7} distance={20} color="#FDE68A" />
+      <pointLight position={[0, 4.5, -8.5]} intensity={7} distance={22} color="#FDE68A" />
+      <pointLight position={[0, 4.2, -32.0]} intensity={8} distance={24} color="#FDE68A" />
 
       {/* 4 Grounded Architectural Domain Plinths */}
       {DOMAINS.map((domain) => (

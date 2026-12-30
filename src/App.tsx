@@ -121,12 +121,12 @@ export function App() {
       <Canvas
         shadows="soft"
         dpr={[1, 1.5]}
-        camera={{ fov: 46, near: 0.1, far: 140, position: [0, 3.1, 27.5] }}
+        camera={{ fov: 50, near: 0.1, far: 180, position: [0, 3.1, 27.5] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.1,
+          toneMappingExposure: 1.15,
         }}
         onPointerMissed={() => {
           if (activeView !== 'journey') setActiveView('journey');

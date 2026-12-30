@@ -1,7 +1,6 @@
 import { MutableRefObject, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
   ChevronDown,
   Cpu,
   Feather,
@@ -11,6 +10,7 @@ import {
   Terminal,
   X,
 } from 'lucide-react';
+import type { HoverTarget } from '../App';
 import {
   ActiveView,
   CLUB_INFO,
@@ -25,6 +25,7 @@ import { SpotlightCard } from './ReactBitsUI';
 interface HudOverlayProps {
   act: StoryAct;
   activeView: ActiveView;
+  hoveredTarget: HoverTarget | null;
   scrubberInputRef: MutableRefObject<HTMLInputElement | null>;
   scrubberPctRef: MutableRefObject<HTMLSpanElement | null>;
   onJumpToScroll: (progress: number) => void;
@@ -41,6 +42,7 @@ const DOMAIN_ICONS: Record<DomainId, React.ReactNode> = {
 export function HudOverlay({
   act,
   activeView,
+  hoveredTarget,
   scrubberInputRef,
   scrubberPctRef,
   onJumpToScroll,
@@ -55,6 +57,17 @@ export function HudOverlay({
       ? EVENTS[activeView]
       : null;
 
+  const hoveredDomain =
+    activeView === 'journey'
+      ? DOMAINS.find((d) => d.id === hoveredTarget) || null
+      : null;
+  const hoveredEvent =
+    activeView === 'journey' &&
+    (hoveredTarget === 'coding-dojo' || hoveredTarget === 'garuda')
+      ? EVENTS[hoveredTarget]
+      : null;
+  const hoveredGateway = activeView === 'journey' && hoveredTarget === 'gateway';
+
   const openRegistration = (title: string) => {
     setSubmitted(false);
     setModalTitle(title);
@@ -62,16 +75,15 @@ export function HudOverlay({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
-      {/* ==================== PERSISTENT EDITORIAL NAVBAR ==================== */}
-      <header className="pointer-events-auto mx-auto flex w-full max-w-7xl items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#06070B]/75 px-4 py-2.5 backdrop-blur-xl">
+      {/* ==================== PERSISTENT MINIMAL NAVBAR ==================== */}
+      <header className="pointer-events-auto mx-auto flex w-full max-w-7xl items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#06070B]/70 px-4 py-2.5 backdrop-blur-xl">
         <button
           onClick={() => {
             onSelectView('journey');
             onJumpToScroll(0);
           }}
-          className="flex items-center gap-3 text-left cursor-pointer group"
+          className="flex items-center gap-3 text-left cursor-pointer"
         >
-          {/* Torii-inspired PW IOI SVG mark from tech-club-site */}
           <span className="flex h-8 w-8 items-center justify-center rounded-md bg-white/[0.04] border border-white/10">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path
@@ -93,7 +105,6 @@ export function HudOverlay({
           </div>
         </button>
 
-        {/* Chapter Links */}
         <nav className="hidden md:flex items-center gap-1 font-mono-code text-[11px] tracking-[0.16em]">
           {[
             {
@@ -154,44 +165,12 @@ export function HudOverlay({
         </button>
       </header>
 
-      {/* ==================== DYNAMIC STAGE HUD ==================== */}
+      {/* ==================== HOVER-TRIGGERED & FOCUSED MODALS ONLY ==================== */}
       <main className="relative mx-auto flex w-full max-w-7xl flex-1 items-center justify-between py-4">
-        {/* ACT 0: SANCTUARY THRESHOLD */}
-        {activeView === 'journey' && act === 'gateway' && (
-          <div className="flex w-full flex-col items-start justify-end h-full pb-4">
-            <div className="pointer-events-auto max-w-lg rounded-xl border border-white/10 bg-[#06070B]/70 p-5 backdrop-blur-md">
-              <div className="inline-flex items-center gap-2 font-mono-code text-[11px] tracking-[0.18em] text-[#F4F4F0]/75">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48] shadow-[0_0_10px_#E11D48]" />
-                CHAPTER 00 — PW INSTITUTE OF INNOVATION
-              </div>
-              <h1 className="mt-2.5 font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#F4F4F0] leading-[0.98] uppercase">
-                Where Code Reveals the Unseen.
-              </h1>
-              <p className="mt-3 text-sm text-[#F4F4F0]/72 leading-relaxed font-light">
-                Scroll to move forward through the sanctuary — explore our four technical domains and step inside our flagship 3D arenas.
-              </p>
-              <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button
-                  onClick={() => onJumpToScroll(0.42)}
-                  className="inline-flex items-center gap-2 rounded bg-[#E11D48] px-4 py-2.5 font-mono-code text-[11px] font-semibold tracking-[0.16em] text-white hover:bg-[#F04E5E] transition cursor-pointer"
-                >
-                  ENTER COLLECTIVE <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => onJumpToScroll(0.95)}
-                  className="rounded-full border border-white/25 bg-[#0B0D14]/60 px-4 py-2 font-mono-code text-[11px] tracking-[0.16em] text-[#F4F4F0] hover:border-[#E11D48] transition cursor-pointer"
-                >
-                  EVENTS PLAZA
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ACT 1: THE COLLECTIVE & 4 DOMAINS */}
-        {activeView === 'journey' && act === 'domains' && (
-          <div className="flex w-full flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-            <SpotlightCard className="pointer-events-auto max-w-md p-5">
+        {/* 1. HOVERING OVER THE 3D GATEWAY / PWIOI ARCHWAY */}
+        {hoveredGateway && (
+          <div className="flex w-full justify-start">
+            <SpotlightCard className="pointer-events-none max-w-md p-5 animate-[fadeIn_0.2s_ease-out]">
               <div className="inline-flex items-center gap-2 font-mono-code text-[11px] tracking-[0.18em] text-[#F4F4F0]/75">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48]" />
                 {CLUB_INFO.chapter}
@@ -199,7 +178,7 @@ export function HudOverlay({
               <h2 className="mt-2 font-display text-2xl font-bold text-[#F4F4F0] leading-tight uppercase">
                 {CLUB_INFO.headline}
               </h2>
-              <p className="mt-2.5 text-xs sm:text-sm text-[#F4F4F0]/72 leading-relaxed font-light">
+              <p className="mt-2.5 text-xs sm:text-sm text-[#F4F4F0]/75 leading-relaxed font-light">
                 {CLUB_INFO.summary}
               </p>
 
@@ -207,7 +186,7 @@ export function HudOverlay({
                 {CLUB_INFO.stats.map((st) => (
                   <div
                     key={st.label}
-                    className="rounded-lg border border-white/10 bg-[#0B0D14]/70 px-3 py-2"
+                    className="rounded-lg border border-white/10 bg-[#0B0D14]/75 px-3 py-2"
                   >
                     <div className="font-display text-lg font-bold text-[#FDE68A]">
                       {st.value}
@@ -218,91 +197,93 @@ export function HudOverlay({
                   </div>
                 ))}
               </div>
-            </SpotlightCard>
-
-            <SpotlightCard className="pointer-events-auto w-full lg:w-80 p-4">
-              <div className="mb-2.5 flex items-center justify-between font-mono-code text-[10px] tracking-[0.16em]">
-                <span className="text-[#F4F4F0]/60">04 CORE DOMAINS</span>
-                <span className="text-[#FDE68A]">CLICK PLINTH OR CARD</span>
+              <div className="mt-3 font-mono-code text-[10px] tracking-[0.16em] text-[#E11D48]">
+                CLICK GATEWAY OR SCROLL TO ENTER DOMAINS →
               </div>
-              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
-                {DOMAINS.map((dom) => (
-                  <button
-                    key={dom.id}
-                    onClick={() => onSelectView(dom.id)}
-                    className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0B0D14]/65 px-3 py-2.5 text-left hover:border-[#E11D48]/60 hover:bg-white/[0.04] transition cursor-pointer group"
+            </SpotlightCard>
+          </div>
+        )}
+
+        {/* 2. HOVERING OVER ONE OF THE 4 DOMAIN 3D PLINTHS */}
+        {hoveredDomain && (
+          <div
+            className={`flex w-full ${
+              hoveredDomain.position[0] < 0 ? 'justify-end' : 'justify-start'
+            }`}
+          >
+            <SpotlightCard className="pointer-events-none w-full max-w-sm p-5">
+              <div className="flex items-center gap-2 font-mono-code text-[11px] tracking-[0.18em] text-[#FDE68A]">
+                {DOMAIN_ICONS[hoveredDomain.id]}
+                <span>DOMAIN {hoveredDomain.code}</span>
+              </div>
+              <h3 className="mt-2 font-display text-xl font-bold text-[#F4F4F0] uppercase">
+                {hoveredDomain.name}
+              </h3>
+              <p className="mt-1 text-xs font-medium text-[#FDE68A]/85">
+                {hoveredDomain.tagline}
+              </p>
+              <p className="mt-2.5 text-xs text-[#F4F4F0]/75 leading-relaxed font-light">
+                {hoveredDomain.description}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {hoveredDomain.stack.map((tech) => (
+                  <span
+                    key={tech}
+                    className="rounded border border-white/12 bg-[#0B0D14] px-2 py-0.5 font-mono-code text-[10px] text-[#F4F4F0]/80"
                   >
-                    <div className="flex items-center gap-2.5">
-                      {DOMAIN_ICONS[dom.id]}
-                      <div>
-                        <div className="text-xs font-semibold text-[#F4F4F0]">
-                          {dom.name}
-                        </div>
-                        <div className="text-[10px] text-[#F4F4F0]/50 line-clamp-1">
-                          {dom.tagline}
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#F4F4F0]/40 group-hover:text-[#E11D48] transition" />
-                  </button>
+                    {tech}
+                  </span>
                 ))}
               </div>
+              <div className="mt-3 font-mono-code text-[10px] tracking-[0.16em] text-[#E11D48]">
+                CLICK 3D MONOLITH TO OPEN FULL DOSSIER
+              </div>
             </SpotlightCard>
           </div>
         )}
 
-        {/* ACT 2: EVENTS SANCTUARY PLAZA */}
-        {activeView === 'journey' && act === 'events' && (
-          <div className="flex w-full flex-col justify-between h-full">
-            <div className="pointer-events-auto mx-auto mt-1 rounded-full border border-white/15 bg-[#06070B]/80 px-4 py-1.5 backdrop-blur-xl text-center">
-              <span className="font-mono-code text-[11px] tracking-[0.18em] text-[#FDE68A]">
-                02 — EVENTS SANCTUARY · CLICK CODING DOJO (LEFT) OR GARUDA EAGLE (RIGHT)
-              </span>
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-4 pb-2">
-              <SpotlightCard
-                spotlightColor="rgba(225, 29, 72, 0.2)"
-                onClick={() => onSelectView('coding-dojo')}
-                className="pointer-events-auto max-w-xs p-4 cursor-pointer hover:border-[#E11D48]/60"
-              >
-                <div className="flex items-center justify-between font-mono-code text-[10px]">
-                  <span className="inline-flex items-center gap-1.5 text-[#E11D48]">
-                    <Swords className="w-3.5 h-3.5" /> LEFT PAVILION
-                  </span>
-                  <span className="text-[#FDE68A]">STEP INSIDE →</span>
+        {/* 3. HOVERING OVER THE 3D CODING DOJO (LEFT) OR GARUDA EAGLE (RIGHT) */}
+        {hoveredEvent && (
+          <div
+            className={`flex w-full ${
+              hoveredEvent.id === 'coding-dojo' ? 'justify-end' : 'justify-start'
+            }`}
+          >
+            <SpotlightCard className="pointer-events-none w-full max-w-sm p-5">
+              <div className="inline-flex items-center gap-2 font-mono-code text-[10px] tracking-[0.16em] text-[#FDE68A]">
+                {hoveredEvent.id === 'coding-dojo' ? (
+                  <Swords className="w-3.5 h-3.5 text-[#E11D48]" />
+                ) : (
+                  <Feather className="w-3.5 h-3.5 text-[#FDE68A]" />
+                )}
+                <span>{hoveredEvent.eyebrow}</span>
+              </div>
+              <h3 className="mt-2 font-display text-xl font-bold text-[#F4F4F0] uppercase">
+                {hoveredEvent.name}
+              </h3>
+              <p className="mt-1.5 text-xs text-[#F4F4F0]/75 leading-relaxed font-light">
+                {hoveredEvent.description}
+              </p>
+              <div className="mt-3 rounded border border-white/10 bg-[#0B0D14]/75 p-2.5 text-[11px] space-y-1">
+                <div>
+                  <span className="text-[#F4F4F0]/50">Schedule:</span>{' '}
+                  <span className="text-[#F4F4F0]">{hoveredEvent.schedule}</span>
                 </div>
-                <h3 className="mt-1.5 font-display text-lg font-bold text-[#F4F4F0] uppercase">
-                  The Coding Dojo
-                </h3>
-                <p className="mt-1 text-xs text-[#F4F4F0]/70">
-                  Slide open the shoji doors and enter the arena for live 1v1 algorithmic katas.
-                </p>
-              </SpotlightCard>
-
-              <SpotlightCard
-                spotlightColor="rgba(253, 230, 138, 0.2)"
-                onClick={() => onSelectView('garuda')}
-                className="pointer-events-auto max-w-xs p-4 cursor-pointer hover:border-[#FDE68A]/60 sm:text-right"
-              >
-                <div className="flex items-center justify-between sm:flex-row-reverse font-mono-code text-[10px]">
-                  <span className="inline-flex items-center gap-1.5 text-[#FDE68A]">
-                    <Feather className="w-3.5 h-3.5" /> RIGHT MONUMENT
-                  </span>
-                  <span className="text-[#E11D48]">APPROACH EAGLE →</span>
+                <div>
+                  <span className="text-[#F4F4F0]/50">Perks:</span>{' '}
+                  <span className="text-[#FDE68A]">{hoveredEvent.perks}</span>
                 </div>
-                <h3 className="mt-1.5 font-display text-lg font-bold text-[#F4F4F0] uppercase">
-                  Garuda Flagship
-                </h3>
-                <p className="mt-1 text-xs text-[#F4F4F0]/70">
-                  Approach the perched Eagle shrine for PWIOI’s 36-hour hackathon & summit.
-                </p>
-              </SpotlightCard>
-            </div>
+              </div>
+              <div className="mt-3 font-mono-code text-[10px] tracking-[0.16em] text-[#E11D48]">
+                {hoveredEvent.id === 'coding-dojo'
+                  ? 'CLICK DOJO TO STEP INSIDE →'
+                  : 'CLICK EAGLE TO APPROACH →'}
+              </div>
+            </SpotlightCard>
           </div>
         )}
 
-        {/* FOCUSED DOMAIN DOSSIER */}
+        {/* 4. LOCKED DOMAIN DOSSIER (AFTER CLICKING A 3D PLINTH) */}
         {activeDomain && (
           <div className="flex w-full justify-end">
             <SpotlightCard className="pointer-events-auto w-full max-w-md p-6 custom-scroll max-h-[76vh] overflow-y-auto">
@@ -375,7 +356,7 @@ export function HudOverlay({
           </div>
         )}
 
-        {/* FOCUSED EVENT DOSSIER (CODING DOJO OR GARUDA) */}
+        {/* 5. LOCKED EVENT DOSSIER (INSIDE CODING DOJO OR GARUDA CLOSE-UP) */}
         {activeEvent && (
           <div
             className={`flex w-full ${
@@ -457,15 +438,17 @@ export function HudOverlay({
         )}
       </main>
 
-      {/* ==================== BOTTOM CHAPTER SCRUBBER ==================== */}
-      <footer className="pointer-events-auto mx-auto flex w-full max-w-2xl items-center gap-4 rounded-xl border border-white/10 bg-[#06070B]/80 px-4 py-2 backdrop-blur-xl">
-        <span className="font-mono-code text-[11px] tracking-[0.16em] text-[#F4F4F0]/75 shrink-0">
+      {/* ==================== MINIMAL BOTTOM DEPTH SCRUBBER ==================== */}
+      <footer className="pointer-events-auto mx-auto flex w-full max-w-2xl items-center gap-4 rounded-xl border border-white/10 bg-[#06070B]/75 px-4 py-2 backdrop-blur-xl">
+        <span className="font-mono-code text-[10px] tracking-[0.14em] text-[#F4F4F0]/75 shrink-0">
           {activeView === 'journey'
-            ? act === 'gateway'
-              ? 'SCROLL TO ENTER'
-              : act === 'domains'
-                ? '01 · DOMAINS'
-                : '02 · SANCTUARY'
+            ? hoveredTarget
+              ? 'CLICK OBJECT TO ENTER'
+              : act === 'gateway'
+                ? 'HOVER GATE · SCROLL TO ENTER'
+                : act === 'domains'
+                  ? 'HOVER PLINTHS TO INSPECT'
+                  : 'HOVER DOJO OR EAGLE TO ENTER'
             : activeView.toUpperCase()}
         </span>
 

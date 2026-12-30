@@ -6,6 +6,7 @@ import * as THREE from 'three';
 interface GarudaEagleProps {
   isFocused: boolean;
   onSelect: () => void;
+  onHoverChange: (hovered: boolean) => void;
 }
 
 function createFeatherGeometry(length: number, width: number, curve = 0.14) {
@@ -35,7 +36,7 @@ function createFeatherGeometry(length: number, width: number, curve = 0.14) {
   return geo;
 }
 
-export function GarudaEagle({ isFocused, onSelect }: GarudaEagleProps) {
+export function GarudaEagle({ isFocused, onSelect, onHoverChange }: GarudaEagleProps) {
   const [hovered, setHovered] = useState(false);
   const eagleBodyRef = useRef<THREE.Group>(null);
   const headRef = useRef<THREE.Group>(null);
@@ -110,10 +111,13 @@ export function GarudaEagle({ isFocused, onSelect }: GarudaEagleProps) {
       onPointerOver={(e) => {
         e.stopPropagation();
         setHovered(true);
+        onHoverChange(true);
         document.body.style.cursor = 'pointer';
       }}
-      onPointerOut={() => {
+      onPointerOut={(e) => {
+        e.stopPropagation();
         setHovered(false);
+        onHoverChange(false);
         document.body.style.cursor = 'auto';
       }}
       onClick={(e) => {
@@ -321,8 +325,8 @@ export function GarudaEagle({ isFocused, onSelect }: GarudaEagleProps) {
         ))}
       </group>
 
-      {/* Ground Waypoint Sign */}
-      {!isFocused && (
+      {/* Ground Waypoint Sign (appears only on hover) */}
+      {hovered && !isFocused && (
         <group position={[0, 0.85, 5.0]}>
           <RoundedBox args={[3.2, 0.58, 0.1]} radius={0.04} castShadow>
             <meshStandardMaterial color="#090B10" roughness={0.4} metalness={0.55} />

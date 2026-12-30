@@ -3,20 +3,25 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { DOMAINS, DomainId, DomainInfo } from '../data/clubData';
+import type { HoverTarget } from '../App';
 
 interface GatewayAndNexusProps {
   selectedDomain: DomainId | null;
   onSelectDomain: (id: DomainId) => void;
+  onHoverTarget: (target: HoverTarget | null) => void;
+  onEnterFromGateway: () => void;
 }
 
 function DomainPlinth({
   domain,
   isSelected,
   onSelect,
+  onHover,
 }: {
   domain: DomainInfo;
   isSelected: boolean;
   onSelect: () => void;
+  onHover: (hovered: boolean) => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const sculptureRef = useRef<THREE.Group>(null);
@@ -43,10 +48,13 @@ function DomainPlinth({
       onPointerOver={(e) => {
         e.stopPropagation();
         setHovered(true);
+        onHover(true);
         document.body.style.cursor = 'pointer';
       }}
-      onPointerOut={() => {
+      onPointerOut={(e) => {
+        e.stopPropagation();
         setHovered(false);
+        onHover(false);
         document.body.style.cursor = 'auto';
       }}
       onClick={(e) => {
@@ -69,11 +77,11 @@ function DomainPlinth({
         <meshStandardMaterial
           color={domain.accentHex}
           emissive={domain.accentHex}
-          emissiveIntensity={active ? 1.5 : 0.65}
+          emissiveIntensity={active ? 1.6 : 0.65}
         />
       </mesh>
 
-      {/* Clean Architectural Sculpture per Domain (zero expensive transmission passes) */}
+      {/* Architectural Sculpture per Domain */}
       <group ref={sculptureRef} position={[0, 1.95, 0]}>
         {domain.id === 'web-dev' && (
           <group>
@@ -136,28 +144,27 @@ function DomainPlinth({
         )}
       </group>
 
-      {/* Editorial Stone Nameplate */}
+      {/* Clean Engraved Stone Plaque (prompts appear only when hovered) */}
       <group
         position={[0, 0.72, 1.02]}
         rotation={[-0.18, domain.position[0] < 0 ? 0.22 : -0.22, 0]}
       >
-        <RoundedBox args={[2.1, 0.5, 0.08]} radius={0.03} castShadow>
+        <RoundedBox args={[2.1, 0.48, 0.08]} radius={0.03} castShadow>
           <meshStandardMaterial color="#090B10" roughness={0.45} metalness={0.5} />
         </RoundedBox>
-        <Text position={[0, 0.06, 0.05]} fontSize={0.18} color="#F4F4F0" fontWeight={700}>
+        <Text position={[0, active ? 0.06 : 0, 0.05]} fontSize={0.18} color="#F4F4F0" fontWeight={700}>
           {domain.shortName}
         </Text>
-        <Text position={[0, -0.14, 0.05]} fontSize={0.09} color={domain.accentHex}>
-          {domain.code} · INSPECT DOMAIN
-        </Text>
+        {active && (
+          <Text position={[0, -0.14, 0.05]} fontSize={0.085} color={domain.accentHex}>
+            CLICK TO INSPECT
+          </Text>
+        )}
       </group>
     </group>
   );
 }
 
-/**
- * Real-life Japanese stone garden lantern (Toro) flanking the sanctuary walkway.
- */
 function StoneLantern({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
@@ -171,11 +178,7 @@ function StoneLantern({ position }: { position: [number, number, number] }) {
       </mesh>
       <mesh position={[0, 1.65, 0]}>
         <boxGeometry args={[0.32, 0.36, 0.32]} />
-        <meshStandardMaterial
-          color="#FDE68A"
-          emissive="#F5B971"
-          emissiveIntensity={1.65}
-        />
+        <meshStandardMaterial color="#FDE68A" emissive="#F5B971" emissiveIntensity={1.65} />
       </mesh>
       <mesh position={[0, 1.98, 0]} rotation={[0, Math.PI / 4, 0]} castShadow>
         <coneGeometry args={[0.42, 0.3, 4]} />
@@ -185,12 +188,32 @@ function StoneLantern({ position }: { position: [number, number, number] }) {
   );
 }
 
-export function GatewayAndNexus({ selectedDomain, onSelectDomain }: GatewayAndNexusProps) {
+export function GatewayAndNexus({
+  selectedDomain,
+  onSelectDomain,
+  onHoverTarget,
+  onEnterFromGateway,
+}: GatewayAndNexusProps) {
   return (
     <group>
       {/* ==================== ACT 0: REAL-LIFE SANCTUARY GATEWAY (z = 15.5) ==================== */}
-      <group position={[0, 0, 15.5]}>
-        {/* Mossy Stone Retaining Terrace behind Gateway */}
+      <group
+        position={[0, 0, 15.5]}
+        onPointerOver={(e) => {
+          e.stopPropagation();
+          onHoverTarget('gateway');
+          document.body.style.cursor = 'pointer';
+        }}
+        onPointerOut={(e) => {
+          e.stopPropagation();
+          onHoverTarget(null);
+          document.body.style.cursor = 'auto';
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          onEnterFromGateway();
+        }}
+      >
         <mesh position={[0, 0.5, -1.8]} castShadow receiveShadow>
           <boxGeometry args={[17, 1.0, 2.2]} />
           <meshStandardMaterial color="#12160f" roughness={0.92} />
@@ -210,7 +233,6 @@ export function GatewayAndNexus({ selectedDomain, onSelectDomain }: GatewayAndNe
           </group>
         ))}
 
-        {/* Crossbeams */}
         <mesh position={[0, 4.65, 0]} castShadow>
           <boxGeometry args={[10.2, 0.28, 0.32]} />
           <meshStandardMaterial color="#881337" roughness={0.42} metalness={0.2} />
@@ -247,14 +269,12 @@ export function GatewayAndNexus({ selectedDomain, onSelectDomain }: GatewayAndNe
           TECH CLUB · SANCTUARY
         </Text>
 
-        {/* Flanking Stone Garden Lanterns */}
         <StoneLantern position={[-6.2, 0, 2.2]} />
         <StoneLantern position={[6.2, 0, 2.2]} />
         <pointLight position={[0, 3.5, 2.5]} intensity={6} distance={14} color="#FDE68A" />
       </group>
 
       {/* ==================== ACT 1: COURTYARD PAVILION & 4 DOMAINS ==================== */}
-      {/* Stone Lanterns lining the courtyard path */}
       {[10.5, 3.0, -4.5, -12.5, -29.5].map((z) => (
         <group key={z} position={[0, 0, z]}>
           <StoneLantern position={[-8.4, 0, 0]} />
@@ -264,13 +284,13 @@ export function GatewayAndNexus({ selectedDomain, onSelectDomain }: GatewayAndNe
       <pointLight position={[0, 4.5, -8.5]} intensity={7} distance={22} color="#FDE68A" />
       <pointLight position={[0, 4.2, -32.0]} intensity={8} distance={24} color="#FDE68A" />
 
-      {/* 4 Grounded Architectural Domain Plinths */}
       {DOMAINS.map((domain) => (
         <DomainPlinth
           key={domain.id}
           domain={domain}
           isSelected={selectedDomain === domain.id}
           onSelect={() => onSelectDomain(domain.id)}
+          onHover={(hovered) => onHoverTarget(hovered ? domain.id : null)}
         />
       ))}
     </group>

@@ -1,7 +1,7 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
-import { ActiveView } from './data/clubData';
+import { ActiveView, DomainId, EventId } from './data/clubData';
 import { SceneEnvironment } from './three/SceneEnvironment';
 import { GatewayAndNexus } from './three/GatewayAndNexus';
 import { CodingDojo } from './three/CodingDojo';
@@ -9,15 +9,35 @@ import { GarudaEagle } from './three/GarudaEagle';
 import { CameraRig, StoryAct } from './three/CameraRig';
 import { HudOverlay } from './components/HudOverlay';
 
+export type HoverTarget = 'gateway' | DomainId | EventId;
+
 export function App() {
   const targetScrollRef = useRef(0);
   const currentActRef = useRef<StoryAct>('gateway');
   const scrubberInputRef = useRef<HTMLInputElement | null>(null);
   const scrubberPctRef = useRef<HTMLSpanElement | null>(null);
   const touchYRef = useRef<number | null>(null);
+  const hoverClearTimerRef = useRef<number | null>(null);
 
   const [act, setAct] = useState<StoryAct>('gateway');
   const [activeView, setActiveView] = useState<ActiveView>('journey');
+  const [hoveredTarget, setHoveredTarget] = useState<HoverTarget | null>(null);
+
+  const handleHoverTarget = useCallback((target: HoverTarget | null) => {
+    if (hoverClearTimerRef.current !== null) {
+      window.clearTimeout(hoverClearTimerRef.current);
+      hoverClearTimerRef.current = null;
+    }
+
+    if (target) {
+      setHoveredTarget(target);
+    } else {
+      // Short grace period prevents flicker across sub-meshes inside one 3D landmark
+      hoverClearTimerRef.current = window.setTimeout(() => {
+        setHoveredTarget(null);
+      }, 120);
+    }
+  }, []);
 
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
@@ -87,6 +107,9 @@ export function App() {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('keydown', onKeyDown);
+      if (hoverClearTimerRef.current !== null) {
+        window.clearTimeout(hoverClearTimerRef.current);
+      }
     };
   }, []);
 
@@ -129,6 +152,7 @@ export function App() {
           toneMappingExposure: 1.15,
         }}
         onPointerMissed={() => {
+          setHoveredTarget(null);
           if (activeView !== 'journey') setActiveView('journey');
         }}
       >
@@ -146,16 +170,20 @@ export function App() {
           <GatewayAndNexus
             selectedDomain={selectedDomain}
             onSelectDomain={(id) => handleSelectView(id)}
+            onHoverTarget={handleHoverTarget}
+            onEnterFromGateway={() => handleJumpToScroll(0.42)}
           />
 
           <CodingDojo
             isEntered={activeView === 'coding-dojo'}
             onEnter={() => handleSelectView('coding-dojo')}
+            onHoverChange={(h) => handleHoverTarget(h ? 'coding-dojo' : null)}
           />
 
           <GarudaEagle
             isFocused={activeView === 'garuda'}
             onSelect={() => handleSelectView('garuda')}
+            onHoverChange={(h) => handleHoverTarget(h ? 'garuda' : null)}
           />
         </Suspense>
       </Canvas>
@@ -163,6 +191,7 @@ export function App() {
       <HudOverlay
         act={act}
         activeView={activeView}
+        hoveredTarget={hoveredTarget}
         scrubberInputRef={scrubberInputRef}
         scrubberPctRef={scrubberPctRef}
         onJumpToScroll={handleJumpToScroll}

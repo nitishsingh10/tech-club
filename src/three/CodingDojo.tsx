@@ -13,9 +13,10 @@ import {
 interface CodingDojoProps {
   isEntered: boolean;
   onEnter: () => void;
+  onHoverChange: (hovered: boolean) => void;
 }
 
-export function CodingDojo({ isEntered, onEnter }: CodingDojoProps) {
+export function CodingDojo({ isEntered, onEnter, onHoverChange }: CodingDojoProps) {
   const [hovered, setHovered] = useState(false);
   const leftDoorRef = useRef<THREE.Mesh>(null);
   const rightDoorRef = useRef<THREE.Mesh>(null);
@@ -64,10 +65,13 @@ export function CodingDojo({ isEntered, onEnter }: CodingDojoProps) {
       onPointerOver={(e) => {
         e.stopPropagation();
         setHovered(true);
+        onHoverChange(true);
         document.body.style.cursor = 'pointer';
       }}
-      onPointerOut={() => {
+      onPointerOut={(e) => {
+        e.stopPropagation();
         setHovered(false);
+        onHoverChange(false);
         document.body.style.cursor = 'auto';
       }}
       onClick={(e) => {
@@ -303,8 +307,8 @@ export function CodingDojo({ isEntered, onEnter }: CodingDojoProps) {
         ))}
       </group>
 
-      {/* Ground Waypoint Sign */}
-      {!isEntered && (
+      {/* Ground Waypoint Sign (appears only on hover) */}
+      {hovered && !isEntered && (
         <group position={[0, 0.85, 8.4]}>
           <RoundedBox args={[3.1, 0.58, 0.1]} radius={0.04} castShadow>
             <meshStandardMaterial color="#090B10" roughness={0.4} metalness={0.55} />

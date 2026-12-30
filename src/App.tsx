@@ -6,13 +6,14 @@ import { SceneEnvironment } from './three/SceneEnvironment';
 import { GatewayAndNexus } from './three/GatewayAndNexus';
 import { CodingDojo } from './three/CodingDojo';
 import { GarudaEagle } from './three/GarudaEagle';
-import { CameraRig, StoryAct } from './three/CameraRig';
+import { CameraRig, NavMode, StoryAct } from './three/CameraRig';
 import { HudOverlay } from './components/HudOverlay';
 
 export type HoverTarget = 'gateway' | DomainId | EventId;
 
 export function App() {
   const targetScrollRef = useRef(0);
+  const navModeRef = useRef<NavMode>('spline');
   const currentActRef = useRef<StoryAct>('gateway');
   const scrubberInputRef = useRef<HTMLInputElement | null>(null);
   const scrubberPctRef = useRef<HTMLSpanElement | null>(null);
@@ -20,6 +21,7 @@ export function App() {
   const hoverClearTimerRef = useRef<number | null>(null);
 
   const [act, setAct] = useState<StoryAct>('gateway');
+  const [navMode, setNavMode] = useState<NavMode>('spline');
   const [activeView, setActiveView] = useState<ActiveView>('journey');
   const [hoveredTarget, setHoveredTarget] = useState<HoverTarget | null>(null);
 
@@ -32,7 +34,6 @@ export function App() {
     if (target) {
       setHoveredTarget(target);
     } else {
-      // Short grace period prevents flicker across sub-meshes inside one 3D landmark
       hoverClearTimerRef.current = window.setTimeout(() => {
         setHoveredTarget(null);
       }, 120);
@@ -45,6 +46,8 @@ export function App() {
       if (targetEl?.closest('.custom-scroll')) return;
 
       e.preventDefault();
+      navModeRef.current = 'spline';
+      setNavMode('spline');
       setActiveView((prev) => (prev !== 'journey' ? 'journey' : prev));
       targetScrollRef.current = THREE.MathUtils.clamp(
         targetScrollRef.current + e.deltaY * 0.0008,
@@ -66,6 +69,8 @@ export function App() {
       const dy = touchYRef.current - currentY;
       touchYRef.current = currentY;
 
+      navModeRef.current = 'spline';
+      setNavMode('spline');
       setActiveView((prev) => (prev !== 'journey' ? 'journey' : prev));
       targetScrollRef.current = THREE.MathUtils.clamp(
         targetScrollRef.current + dy * 0.0024,
@@ -77,23 +82,15 @@ export function App() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setActiveView('journey');
-        return;
+        if (document.pointerLockElement) {
+          document.exitPointerLock();
+        }
       }
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-        setActiveView('journey');
-        targetScrollRef.current = THREE.MathUtils.clamp(
-          targetScrollRef.current + 0.16,
-          0,
-          1
-        );
-      }
-      if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-        setActiveView('journey');
-        targetScrollRef.current = THREE.MathUtils.clamp(
-          targetScrollRef.current - 0.16,
-          0,
-          1
-        );
+      if (
+        ['w', 'a', 's', 'd', 'arrowleft', 'arrowright'].includes(e.key.toLowerCase()) &&
+        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)
+      ) {
+        setActiveView((prev) => (prev !== 'journey' ? 'journey' : prev));
       }
     };
 
@@ -114,12 +111,16 @@ export function App() {
   }, []);
 
   const handleJumpToScroll = (p: number) => {
+    navModeRef.current = 'spline';
+    setNavMode('spline');
     targetScrollRef.current = THREE.MathUtils.clamp(p, 0, 1);
   };
 
   const handleSelectView = (view: ActiveView) => {
     setActiveView(view);
     if (view === 'coding-dojo' || view === 'garuda') {
+      navModeRef.current = 'spline';
+      setNavMode('spline');
       targetScrollRef.current = 0.95;
     } else if (
       view === 'web-dev' ||
@@ -127,7 +128,21 @@ export function App() {
       view === 'aiml' ||
       view === 'open-source'
     ) {
+      navModeRef.current = 'spline';
+      setNavMode('spline');
       targetScrollRef.current = 0.44;
+    }
+  };
+
+  const handleToggleWalkMode = () => {
+    if (navModeRef.current === 'free') {
+      navModeRef.current = 'spline';
+      setNavMode('spline');
+      if (document.pointerLockElement) document.exitPointerLock();
+    } else {
+      setActiveView('journey');
+      navModeRef.current = 'free';
+      setNavMode('free');
     }
   };
 
@@ -140,16 +155,16 @@ export function App() {
       : null;
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#06070B]">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#141c33]">
       <Canvas
         shadows="soft"
         dpr={[1, 1.5]}
-        camera={{ fov: 50, near: 0.1, far: 180, position: [0, 3.1, 27.5] }}
+        camera={{ fov: 52, near: 0.1, far: 200, position: [0, 3.1, 27.5] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.15,
+          toneMappingExposure: 1.48,
         }}
         onPointerMissed={() => {
           setHoveredTarget(null);
@@ -160,9 +175,11 @@ export function App() {
           <SceneEnvironment />
           <CameraRig
             targetScrollRef={targetScrollRef}
+            navModeRef={navModeRef}
             activeView={activeView}
             currentActRef={currentActRef}
             onActChange={setAct}
+            onNavModeChange={setNavMode}
             scrubberInputRef={scrubberInputRef}
             scrubberPctRef={scrubberPctRef}
           />
@@ -190,12 +207,14 @@ export function App() {
 
       <HudOverlay
         act={act}
+        navMode={navMode}
         activeView={activeView}
         hoveredTarget={hoveredTarget}
         scrubberInputRef={scrubberInputRef}
         scrubberPctRef={scrubberPctRef}
         onJumpToScroll={handleJumpToScroll}
         onSelectView={handleSelectView}
+        onToggleWalkMode={handleToggleWalkMode}
       />
     </div>
   );

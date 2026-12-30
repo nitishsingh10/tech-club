@@ -4,6 +4,7 @@ import {
   ChevronDown,
   Cpu,
   Feather,
+  Gamepad2,
   GitBranch,
   Layers,
   Swords,
@@ -19,17 +20,19 @@ import {
   EVENTS,
   EventId,
 } from '../data/clubData';
-import { StoryAct } from '../three/CameraRig';
+import { NavMode, StoryAct } from '../three/CameraRig';
 import { SpotlightCard } from './ReactBitsUI';
 
 interface HudOverlayProps {
   act: StoryAct;
+  navMode: NavMode;
   activeView: ActiveView;
   hoveredTarget: HoverTarget | null;
   scrubberInputRef: MutableRefObject<HTMLInputElement | null>;
   scrubberPctRef: MutableRefObject<HTMLSpanElement | null>;
   onJumpToScroll: (progress: number) => void;
   onSelectView: (view: ActiveView) => void;
+  onToggleWalkMode: () => void;
 }
 
 const DOMAIN_ICONS: Record<DomainId, React.ReactNode> = {
@@ -41,12 +44,14 @@ const DOMAIN_ICONS: Record<DomainId, React.ReactNode> = {
 
 export function HudOverlay({
   act,
+  navMode,
   activeView,
   hoveredTarget,
   scrubberInputRef,
   scrubberPctRef,
   onJumpToScroll,
   onSelectView,
+  onToggleWalkMode,
 }: HudOverlayProps) {
   const [modalTitle, setModalTitle] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -157,12 +162,27 @@ export function HudOverlay({
           ))}
         </nav>
 
-        <button
-          onClick={() => openRegistration('Join PWIOI Tech Club')}
-          className="rounded border border-[#E11D48] bg-[#E11D48] px-3.5 py-1.5 font-mono-code text-[11px] font-semibold tracking-[0.18em] text-white hover:bg-[#F04E5E] transition cursor-pointer"
-        >
-          JOIN
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onToggleWalkMode}
+            title="Walk around using WASD / Arrow Keys + Drag to Look"
+            className={`hidden sm:inline-flex items-center gap-1.5 rounded border px-3 py-1.5 font-mono-code text-[10px] tracking-[0.14em] transition cursor-pointer ${
+              navMode === 'free'
+                ? 'border-[#FDE68A] bg-[#FDE68A]/15 text-[#FDE68A]'
+                : 'border-white/15 bg-white/5 text-[#F4F4F0]/80 hover:border-[#FDE68A]/60'
+            }`}
+          >
+            <Gamepad2 className="w-3.5 h-3.5" />
+            {navMode === 'free' ? 'WALK MODE: ON' : 'FREE WALK (WASD)'}
+          </button>
+
+          <button
+            onClick={() => openRegistration('Join PWIOI Tech Club')}
+            className="rounded border border-[#E11D48] bg-[#E11D48] px-3.5 py-1.5 font-mono-code text-[11px] font-semibold tracking-[0.18em] text-white hover:bg-[#F04E5E] transition cursor-pointer"
+          >
+            JOIN
+          </button>
+        </div>
       </header>
 
       {/* ==================== HOVER-TRIGGERED & FOCUSED MODALS ONLY ==================== */}
@@ -438,17 +458,19 @@ export function HudOverlay({
         )}
       </main>
 
-      {/* ==================== MINIMAL BOTTOM DEPTH SCRUBBER ==================== */}
-      <footer className="pointer-events-auto mx-auto flex w-full max-w-2xl items-center gap-4 rounded-xl border border-white/10 bg-[#06070B]/75 px-4 py-2 backdrop-blur-xl">
-        <span className="font-mono-code text-[10px] tracking-[0.14em] text-[#F4F4F0]/75 shrink-0">
+      {/* ==================== MINIMAL BOTTOM DEPTH SCRUBBER & GAME CONTROLS ==================== */}
+      <footer className="pointer-events-auto mx-auto flex w-full max-w-3xl items-center gap-4 rounded-xl border border-white/10 bg-[#06070B]/75 px-4 py-2 backdrop-blur-xl">
+        <span className="font-mono-code text-[10px] tracking-[0.14em] text-[#F4F4F0]/80 shrink-0">
           {activeView === 'journey'
             ? hoveredTarget
               ? 'CLICK OBJECT TO ENTER'
-              : act === 'gateway'
-                ? 'HOVER GATE · SCROLL TO ENTER'
-                : act === 'domains'
-                  ? 'HOVER PLINTHS TO INSPECT'
-                  : 'HOVER DOJO OR EAGLE TO ENTER'
+              : navMode === 'free'
+                ? 'WASD MOVE · SHIFT SPRINT · DRAG LOOK'
+                : act === 'gateway'
+                  ? 'WASD WALK · SCROLL ZOOM · HOVER OBJECTS'
+                  : act === 'domains'
+                    ? 'WASD WALK · HOVER PLINTHS'
+                    : 'WASD WALK · HOVER DOJO OR EAGLE'
             : activeView.toUpperCase()}
         </span>
 

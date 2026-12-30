@@ -320,6 +320,70 @@ export function createFeatherNormalMap() {
 }
 
 /**
+ * Generates realistic Full Moon albedo & crater normal textures (lunar maria + craters + rays).
+ */
+export function createFullMoonTextures() {
+  const size = 512;
+  const height = new Float32Array(size * size);
+  const colorData = new Uint8Array(size * size * 4);
+
+  // Pre-seed prominent lunar craters
+  const craters: { cx: number; cy: number; r: number; depth: number }[] = [];
+  for (let i = 0; i < 42; i++) {
+    craters.push({
+      cx: hash2D(i, 1.3) * size,
+      cy: hash2D(i, 4.7) * size,
+      r: 8 + Math.pow(hash2D(i, 9.1), 2) * 38,
+      depth: 0.14 + hash2D(i, 6.2) * 0.24,
+    });
+  }
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = y * size + x;
+      // Large-scale lunar maria (dark basaltic plains)
+      const maria = fbm2D(x * 0.011 + 2.5, y * 0.011 + 6.1, 5);
+      const detail = fbm2D(x * 0.06, y * 0.06, 3);
+      let h = 0.55 + maria * 0.28 + detail * 0.14;
+
+      for (let c = 0; c < craters.length; c++) {
+        const cr = craters[c];
+        const d = Math.hypot(x - cr.cx, y - cr.cy) / cr.r;
+        if (d < 1.25) {
+          if (d < 0.82) {
+            h -= (1 - (d / 0.82) * (d / 0.82)) * cr.depth;
+          } else {
+            // Raised crater rim
+            const rim = 1 - Math.abs(d - 0.96) / 0.28;
+            h += Math.max(0, rim) * cr.depth * 0.55;
+          }
+        }
+      }
+
+      height[idx] = Math.max(0, Math.min(1, h));
+
+      const mareMask = Math.max(0, Math.min(1, (maria - 0.36) * 2.1));
+      const lum = 158 + mareMask * 72 + (height[idx] - 0.5) * 48;
+      const cIdx = idx * 4;
+      colorData[cIdx] = Math.min(255, Math.round(lum * 1.0));
+      colorData[cIdx + 1] = Math.min(255, Math.round(lum * 0.98));
+      colorData[cIdx + 2] = Math.min(255, Math.round(lum * 0.93));
+      colorData[cIdx + 3] = 255;
+    }
+  }
+
+  const map = new THREE.DataTexture(colorData, size, size, THREE.RGBAFormat);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.ClampToEdgeWrapping;
+  map.anisotropy = 8;
+  map.needsUpdate = true;
+
+  const normalMap = heightToNormalTexture(height, size, 2.5, [1, 1]);
+  return { map, normalMap };
+}
+
+/**
  * Alpha-cutout botanical Pine Needle cluster card (eliminates cartoonish cone trees!).
  */
 export function createPineBranchTexture() {

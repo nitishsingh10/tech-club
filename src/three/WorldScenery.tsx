@@ -3,9 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   createAshlarStonePBR,
+  createFullMoonTextures,
   createMapleBranchTexture,
   createMistTexture,
   createPineBranchTexture,
+  createTimberTexture,
   fbm2D,
 } from './proceduralTextures';
 
@@ -14,8 +16,16 @@ function seededRandom(seed: number) {
   return x - Math.floor(x);
 }
 
-function getValleyHeight(x: number, z: number): number {
-  const inPlazaZ = z < -21 && z > -58;
+/**
+ * Shared terrain heightmap so camera collision / walking matches the sculpted valley.
+ */
+export function getValleyHeight(x: number, z: number): number {
+  // River canyon cut beneath the bridge (z: -17.5 to -28.5) outside the bridge width
+  if (z < -17.3 && z > -28.7 && Math.abs(x) > 2.3) {
+    return -0.55;
+  }
+
+  const inPlazaZ = z < -28.5 && z > -58;
   const flatHalfWidth = inPlazaZ ? 20.5 : 10.5;
   const dx = Math.max(0, Math.abs(x) - flatHalfWidth);
 
@@ -26,19 +36,31 @@ function getValleyHeight(x: number, z: number): number {
   const distFromFlat = Math.hypot(dx, dz);
   if (distFromFlat <= 0.1) return -0.04;
 
-  const slope = Math.pow(Math.min(distFromFlat / 28, 1.45), 1.45) * 15.0;
+  // Far horizon lake depression beyond z = -62 in the center
+  if (z < -62 && Math.abs(x) < 38) {
+    const shoreBlend = Math.min(1, (Math.abs(x) - 18) / 20);
+    if (shoreBlend < 0) return -0.65;
+  }
+
+  const slope = Math.pow(Math.min(distFromFlat / 28, 1.55), 1.4) * 16.5;
   const ridge =
-    Math.sin(x * 0.11 + z * 0.08) * 1.7 +
-    Math.cos(x * 0.23 - z * 0.17) * 0.8 +
-    Math.sin(x * 0.05 - z * 0.04) * 2.3;
+    Math.sin(x * 0.1 + z * 0.08) * 1.8 +
+    Math.cos(x * 0.21 - z * 0.16) * 0.85 +
+    Math.sin(x * 0.05 - z * 0.04) * 2.4;
 
   const blend = Math.min(1, distFromFlat / 6);
-  return -0.04 + (slope + Math.max(0, ridge) * 0.9) * blend;
+  return -0.04 + (slope + Math.max(0, ridge) * 0.95) * blend;
 }
 
 /**
- * Generates an organic multi-octave rock strata crag geometry (not a toy dodecahedron).
+ * Shared arched bridge deck elevation for player walking over the river.
  */
+export function getBridgeDeckHeight(z: number): number {
+  const t = (z - -23.0) / 5.7; // -1 at -28.7, +1 at -17.3
+  if (Math.abs(t) >= 1) return 0;
+  return 0.95 * (1 - t * t) + 0.12;
+}
+
 function createOrganicRockGeometry() {
   const geo = new THREE.IcosahedronGeometry(1, 2);
   const pos = geo.attributes.position;
@@ -50,7 +72,6 @@ function createOrganicRockGeometry() {
     const strata = Math.sin(v.y * 5.2 + n1 * 2.5) * 0.08;
     const disp = 0.72 + n1 * 0.52 + strata;
     v.multiplyScalar(disp);
-    // Flatten base slightly so boulders sit naturally in soil
     if (v.y < -0.35) v.y = -0.35 + (v.y + 0.35) * 0.35;
     pos.setXYZ(i, v.x, v.y, v.z);
   }
@@ -69,50 +90,126 @@ export function WorldScenery() {
 
   const ashlarPBR = useMemo(() => createAshlarStonePBR([14, 1]), []);
   const ashlarPlazaPBR = useMemo(() => createAshlarStonePBR([10, 1]), []);
+  const timber = useMemo(() => createTimberTexture(), []);
+  const moonTex = useMemo(() => createFullMoonTextures(), []);
   const pineTex = useMemo(() => createPineBranchTexture(), []);
   const mapleTex = useMemo(() => createMapleBranchTexture(), []);
   const mistTex = useMemo(() => createMistTexture(), []);
   const rockGeo = useMemo(() => createOrganicRockGeometry(), []);
 
-  // 1. Atmospheric Night Sky Dome
+  // 1. Makoto-Shinkai-inspired Twilight Indigo Sky Dome with Clouds, Milky Way & Split Comet
   const skyMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        topColor: { value: new THREE.Color('#04060d') },
-        midColor: { value: new THREE.Color('#0d1221') },
-        horizonColor: { value: new THREE.Color('#27111d') },
+        uTime: { value: 0 },
       },
       vertexShader: `
-        varying vec3 vWorldPosition;
+        varying vec3 vDir;
         void main() {
-          vec4 worldPos = modelMatrix * vec4(position, 1.0);
-          vWorldPosition = worldPos.xyz;
-          gl_Position = projectionMatrix * viewMatrix * worldPos;
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
         }
       `,
       fragmentShader: `
-        uniform vec3 topColor;
-        uniform vec3 midColor;
-        uniform vec3 horizonColor;
-        varying vec3 vWorldPosition;
+        uniform float uTime;
+        varying vec3 vDir;
+
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+        }
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+            mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }
+        float fbm(vec2 p) {
+          float s = 0.0;
+          float a = 0.5;
+          for (int i = 0; i < 4; i++) {
+            s += a * noise(p);
+            p *= 2.04;
+            a *= 0.5;
+          }
+          return s;
+        }
+
         void main() {
-          float h = normalize(vWorldPosition - vec3(0.0, -8.0, -15.0)).y;
-          vec3 col = mix(horizonColor, midColor, smoothstep(-0.04, 0.22, h));
-          col = mix(col, topColor, smoothstep(0.20, 0.72, h));
+          vec3 d = normalize(vDir);
+          float h = clamp(d.y, -0.2, 1.0);
+
+          // Rich twilight gradient matching reference image
+          vec3 horizonCol = vec3(0.45, 0.37, 0.54); // luminous lavender-rose dusk
+          vec3 midCol = vec3(0.14, 0.21, 0.40);     // deep slate indigo
+          vec3 topCol = vec3(0.04, 0.08, 0.19);     // midnight blue zenith
+
+          vec3 col = mix(horizonCol, midCol, smoothstep(0.0, 0.26, h));
+          col = mix(col, topCol, smoothstep(0.24, 0.72, h));
+
+          // Milky Way diagonal stardust band
+          float bandCoord = d.x * 0.75 + d.y * 0.55 - 0.18;
+          float band = exp(-bandCoord * bandCoord * 12.0) * smoothstep(0.06, 0.45, h);
+          float dust = fbm(d.xy * 6.5 + vec2(1.2, 3.4));
+          col += vec3(0.22, 0.34, 0.58) * band * dust * 0.85;
+          col += vec3(0.48, 0.24, 0.48) * band * pow(dust, 2.0) * 0.45;
+
+          // Split Glowing Comet Arc in the northern sky (d.z < 0)
+          if (d.z < -0.2 && d.y > 0.08) {
+            vec2 sp = vec2(d.x / max(0.35, -d.z), d.y / max(0.35, -d.z));
+            // Primary cyan-white curved arc
+            float arcY = 0.24 + 0.58 * pow(max(0.0, sp.x + 0.18), 1.45);
+            float dist1 = abs(sp.y - arcY);
+            float maskX = smoothstep(-0.22, -0.14, sp.x) * (1.0 - smoothstep(0.38, 0.85, sp.x));
+            float core1 = exp(-dist1 * 88.0) * maskX;
+            float glow1 = exp(-dist1 * 18.0) * maskX;
+
+            // Split magenta-rose secondary streak
+            float arcY2 = 0.20 + 0.65 * pow(max(0.0, sp.x + 0.04), 1.55);
+            float dist2 = abs(sp.y - arcY2);
+            float maskX2 = smoothstep(-0.08, 0.0, sp.x) * (1.0 - smoothstep(0.32, 0.75, sp.x));
+            float core2 = exp(-dist2 * 110.0) * maskX2;
+            float glow2 = exp(-dist2 * 22.0) * maskX2;
+
+            // Bright comet head flare
+            float headD = length(sp - vec2(-0.16, 0.24));
+            float headFlare = exp(-headD * 28.0) * 1.6 + exp(-headD * 9.0) * 0.45;
+
+            col += vec3(0.65, 0.92, 1.0) * (core1 * 1.4 + headFlare);
+            col += vec3(0.35, 0.68, 0.98) * glow1 * 0.55;
+            col += vec3(0.95, 0.45, 0.72) * (core2 * 1.1 + glow2 * 0.45);
+          }
+
+          // Volumetric moonlit clouds (drifting slowly)
+          if (d.y > 0.02) {
+            vec2 cloudUv = d.xz / (d.y + 0.22) * 1.15 + vec2(uTime * 0.008, uTime * 0.004);
+            float c1 = fbm(cloudUv * 1.6);
+            float c2 = fbm(cloudUv * 3.1 + 4.2);
+            float cloudMask = smoothstep(0.46, 0.78, c1 * 0.75 + c2 * 0.35) * smoothstep(0.02, 0.22, d.y) * (1.0 - smoothstep(0.45, 0.85, d.y));
+            vec3 cloudDark = vec3(0.10, 0.14, 0.25);
+            vec3 cloudRim = vec3(0.56, 0.54, 0.74);
+            vec3 cloudCol = mix(cloudDark, cloudRim, smoothstep(0.3, 0.8, c2));
+            col = mix(col, cloudCol, cloudMask * 0.62);
+          }
+
           gl_FragColor = vec4(col, 1.0);
         }
       `,
     });
   }, []);
 
-  // 2. Unreal-style GLSL Animated Fresnel Water Shader for Courtyard Pools
+  // 2. Flowing River & Mountain Lake GLSL Fresnel Shader
   const waterMaterial = useMemo(() => {
     return new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
-        uMoonDir: { value: new THREE.Vector3(0, 0.24, -0.97).normalize() },
+        uMoonDir: { value: new THREE.Vector3(-0.24, 0.29, -0.92).normalize() },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -131,27 +228,35 @@ export function WorldScenery() {
         varying vec2 vUv;
 
         void main() {
-          // Dual-frequency organic water ripples
+          // Flowing river advection along +X and gentle lakeside swell
           vec2 p = vWorldPos.xz;
-          float w1 = sin(p.x * 3.2 + uTime * 1.1) * cos(p.y * 2.8 - uTime * 0.9);
-          float w2 = sin(p.x * 7.5 - uTime * 1.6 + p.y * 4.1) * 0.5;
-          vec3 N = normalize(vec3((w1 + w2) * 0.045, 1.0, (w1 - w2) * 0.045));
+          float flow = uTime * 1.45;
+          float w1 = sin((p.x - flow) * 2.4 + p.y * 1.8) * cos((p.x - flow * 0.7) * 1.4 - p.y * 2.6);
+          float w2 = sin((p.x - flow * 1.3) * 5.2 + p.y * 4.5) * 0.5;
+          float w3 = cos((p.x - flow * 0.8) * 9.0 - p.y * 7.2) * 0.25;
+          vec3 N = normalize(vec3((w1 + w2 + w3) * 0.055, 1.0, (w1 - w2) * 0.055));
 
           vec3 V = normalize(cameraPosition - vWorldPos);
-          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
 
-          vec3 deepWater = vec3(0.02, 0.035, 0.055);
-          vec3 skyReflect = vec3(0.14, 0.09, 0.14);
-          vec3 col = mix(deepWater, skyReflect, clamp(fresnel * 1.35, 0.0, 1.0));
+          vec3 deepLake = vec3(0.06, 0.09, 0.17);
+          vec3 twilightReflect = vec3(0.36, 0.31, 0.50);
+          vec3 col = mix(deepLake, twilightReflect, clamp(fresnel * 1.25 + 0.18, 0.0, 1.0));
 
-          // Crimson Moon specular shimmer path across the ripples
+          // Bright Full Moon silver-ivory reflection path across flowing ripples
           vec3 H = normalize(uMoonDir + V);
-          float moonSpec = pow(max(dot(N, H), 0.0), 72.0);
-          col += vec3(0.88, 0.14, 0.28) * moonSpec * 1.15;
+          float moonSpec = pow(max(dot(N, H), 0.0), 64.0);
+          float moonBroad = pow(max(dot(N, H), 0.0), 12.0);
+          col += vec3(0.95, 0.96, 1.0) * moonSpec * 1.35;
+          col += vec3(0.55, 0.62, 0.82) * moonBroad * 0.28;
 
-          // Subtle warm lantern rim reflection near edges
-          float edgeGlow = smoothstep(0.3, 0.5, abs(vUv.x - 0.5));
-          col += vec3(0.95, 0.72, 0.42) * edgeGlow * 0.07;
+          // Subtle comet cyan-violet reflection & warm bridge lantern shimmer
+          float bridgeProximity = exp(-abs(p.x) * 0.22) * exp(-abs(p.y + 23.0) * 0.18);
+          col += vec3(0.98, 0.78, 0.45) * bridgeProximity * (0.18 + max(0.0, w2) * 0.25);
+
+          // Foam streaks gently moving under the bridge
+          float foam = smoothstep(0.82, 1.35, w1 + w2) * exp(-abs(p.y + 23.0) * 0.16);
+          col += vec3(0.65, 0.74, 0.88) * foam * 0.14;
 
           gl_FragColor = vec4(col, 1.0);
         }
@@ -159,17 +264,17 @@ export function WorldScenery() {
     });
   }, []);
 
-  // 3. Sculpted Valley Terrain with Normal-like multi-scale rock/moss shading
+  // 3. Sculpted Valley Terrain
   const terrainGeo = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(170, 175, 112, 112);
+    const geo = new THREE.PlaneGeometry(180, 185, 118, 118);
     geo.rotateX(-Math.PI / 2);
-    geo.translate(0, 0, -36);
+    geo.translate(0, 0, -40);
 
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
-    const mossCol = new THREE.Color('#1c2614');
-    const deepForestCol = new THREE.Color('#0c1109');
-    const rockCol = new THREE.Color('#1c2029');
+    const mossCol = new THREE.Color('#27381f');
+    const forestCol = new THREE.Color('#162115');
+    const slateMountainCol = new THREE.Color('#253147');
     const tmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -180,12 +285,12 @@ export function WorldScenery() {
 
       const n = fbm2D(x * 0.12 + 5, z * 0.12 + 9, 3);
       if (y < 0.25) {
-        tmp.copy(deepForestCol);
-      } else if (y < 5.2) {
-        tmp.copy(mossCol).lerp(deepForestCol, n * 0.65);
+        tmp.copy(forestCol);
+      } else if (y < 5.5) {
+        tmp.copy(mossCol).lerp(forestCol, n * 0.55);
       } else {
-        const rockMix = Math.min(1, (y - 5.2) / 8.0);
-        tmp.copy(mossCol).lerp(rockCol, rockMix * (0.7 + n * 0.3));
+        const rockMix = Math.min(1, (y - 5.5) / 8.5);
+        tmp.copy(mossCol).lerp(slateMountainCol, rockMix * (0.72 + n * 0.28));
       }
 
       colors[i * 3] = tmp.r;
@@ -198,33 +303,65 @@ export function WorldScenery() {
     return geo;
   }, []);
 
-  // 4. Generate botanical tree, boulder, bamboo & star transforms
+  // 4. Curved Arched Taikobashi Bridge Deck Geometry
+  const bridgeArchGeo = useMemo(() => {
+    const shape = new THREE.Shape();
+    const len = 11.4; // spans z = -17.3 to -28.7
+    const half = len / 2;
+    const archH = 0.95;
+    const thickness = 0.28;
+
+    const steps = 28;
+    for (let i = 0; i <= steps; i++) {
+      const t = -1 + (2 * i) / steps;
+      const z = t * half;
+      const y = archH * (1 - t * t) + 0.12;
+      if (i === 0) shape.moveTo(z, y);
+      else shape.lineTo(z, y);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const t = -1 + (2 * i) / steps;
+      const z = t * half;
+      const y = archH * (1 - t * t) + 0.12 - thickness;
+      shape.lineTo(z, y);
+    }
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 4.4,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.02,
+      bevelSegments: 2,
+    });
+    // Rotate so length runs along Z and width spans X
+    geo.translate(0, 0, -2.2);
+    geo.rotateY(Math.PI / 2);
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+
+  // 5. Generate trees, boulders, bamboo, stars & distant village lights
   const CARDS_PER_PINE = 8;
   const CARDS_PER_MAPLE = 6;
 
-  const { pines, maples, rocks, bamboos, stars } = useMemo(() => {
+  const { pines, maples, rocks, bamboos, stars, villageLights } = useMemo(() => {
     const pineList: { pos: [number, number, number]; scale: number; rot: number }[] = [];
     const mapleList: { pos: [number, number, number]; scale: number; rot: number }[] = [];
     const rockList: { pos: [number, number, number]; scale: [number, number, number]; rot: number }[] = [];
     const bambooList: { pos: [number, number, number]; scaleY: number; rotZ: number }[] = [];
+    const vLights: [number, number, number][] = [];
 
-    for (let i = 0; i < 82; i++) {
+    for (let i = 0; i < 84; i++) {
       const side = i % 2 === 0 ? -1 : 1;
-      const z = 30 - seededRandom(i * 3.1) * 102;
-      const inPlaza = z < -20 && z > -58;
+      const z = 30 - seededRandom(i * 3.1) * 105;
+      if (z < -16 && z > -30 && seededRandom(i + 9) < 0.4) continue; // Keep riverbanks clear near bridge
+      const inPlaza = z < -28.5 && z > -58;
       const minX = inPlaza ? 21.8 : 11.4;
-      const x = side * (minX + seededRandom(i * 5.7) * 32);
+      const x = side * (minX + seededRandom(i * 5.7) * 34);
       const y = getValleyHeight(x, z);
-      const scale = 0.9 + seededRandom(i * 7.3) * 1.1;
+      const scale = 0.95 + seededRandom(i * 7.3) * 1.1;
       pineList.push({ pos: [x, y, z], scale, rot: seededRandom(i * 2.1) * Math.PI * 2 });
-    }
-
-    for (let i = 0; i < 22; i++) {
-      const x = -46 + i * 4.3 + (seededRandom(i + 200) - 0.5) * 2.4;
-      const z = -60 - seededRandom(i + 300) * 18;
-      const y = getValleyHeight(x, z);
-      const scale = 1.0 + seededRandom(i + 400) * 1.0;
-      pineList.push({ pos: [x, y, z], scale, rot: seededRandom(i + 500) * Math.PI * 2 });
     }
 
     const mapleSpots: [number, number][] = [
@@ -232,8 +369,8 @@ export function WorldScenery() {
       [9.8, 19.5],
       [-10.6, 8.5],
       [10.6, 8.5],
-      [-10.6, -18.5],
-      [10.6, -18.5],
+      [-10.8, -15.5],
+      [10.8, -15.5],
       [-21.5, -36.5],
       [-22.0, -49.0],
       [21.5, -36.5],
@@ -252,12 +389,12 @@ export function WorldScenery() {
       });
     });
 
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < 40; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const z = 25 - seededRandom(i * 4.3 + 11) * 84;
-      const inPlaza = z < -21 && z > -56;
+      const inPlaza = z < -28.5 && z > -56;
       const baseOffset = inPlaza ? 19.2 : 10.0;
-      const x = side * (baseOffset + seededRandom(i * 6.1 + 19) * 11);
+      const x = side * (baseOffset + seededRandom(i * 6.1 + 19) * 12);
       const y = getValleyHeight(x, z);
       const s = 0.8 + seededRandom(i * 8.9) * 1.5;
       rockList.push({
@@ -288,11 +425,20 @@ export function WorldScenery() {
       }
     });
 
-    const starPositions = new Float32Array(450 * 3);
-    for (let i = 0; i < 450; i++) {
+    // Distant warm village lights along far mountain shoreline (like reference image)
+    for (let i = 0; i < 36; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const vx = side * (16 + seededRandom(i * 2.7 + 7) * 32);
+      const vz = -64 - seededRandom(i * 4.1 + 3) * 20;
+      const vy = Math.max(0.4, getValleyHeight(vx, vz) + 0.35);
+      vLights.push([vx, vy, vz]);
+    }
+
+    const starPositions = new Float32Array(700 * 3);
+    for (let i = 0; i < 700; i++) {
       const theta = seededRandom(i * 1.7) * Math.PI * 2;
-      const phi = seededRandom(i * 2.9) * (Math.PI * 0.42);
-      const r = 108;
+      const phi = seededRandom(i * 2.9) * (Math.PI * 0.44);
+      const r = 112;
       starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       starPositions[i * 3 + 1] = r * Math.cos(phi) + 4;
       starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 25;
@@ -304,6 +450,7 @@ export function WorldScenery() {
       rocks: rockList,
       bamboos: bambooList,
       stars: starPositions,
+      villageLights: vLights,
     };
   }, []);
 
@@ -318,7 +465,6 @@ export function WorldScenery() {
         dummy.updateMatrix();
         pineTrunkRef.current!.setMatrixAt(i, dummy.matrix);
 
-        // Place 8 crossed botanical branch cards per pine tree (tiered from wide base to crown)
         for (let c = 0; c < CARDS_PER_PINE; c++) {
           const tier = c / (CARDS_PER_PINE - 1);
           const cardScale = p.scale * (1.85 - tier * 0.9);
@@ -390,104 +536,215 @@ export function WorldScenery() {
 
   useFrame((state) => {
     const t = state.clock.elapsedTime;
+    skyMaterial.uniforms.uTime.value = t;
     waterMaterial.uniforms.uTime.value = t;
     if (mistGroupRef.current) {
       mistGroupRef.current.children.forEach((child, idx) => {
-        child.position.x += Math.sin(t * 0.15 + idx) * 0.004;
+        child.position.x += Math.sin(t * 0.18 + idx) * 0.005;
       });
     }
   });
 
   return (
     <group>
-      {/* Atmospheric Night Sky Dome */}
+      {/* Twilight Indigo Sky Dome with Clouds, Milky Way & Split Comet */}
       <mesh position={[0, 0, -20]} material={skyMaterial}>
-        <sphereGeometry args={[128, 32, 24]} />
+        <sphereGeometry args={[132, 32, 24]} />
       </mesh>
 
-      {/* Night Stars */}
+      {/* Crisp Night Stars */}
       <points>
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[stars, 3]} />
         </bufferGeometry>
         <pointsMaterial
-          color="#F4F4F0"
-          size={0.36}
+          color="#f8fafc"
+          size={0.4}
           sizeAttenuation
           transparent
-          opacity={0.72}
+          opacity={0.85}
           fog={false}
         />
       </points>
 
-      {/* Sculpted Mountain Valley Terrain */}
+      {/* ==================== REALISTIC 3D TEXTURED FULL MOON ==================== */}
+      <group position={[-24, 28, -94]}>
+        <mesh>
+          <sphereGeometry args={[6.8, 48, 48]} />
+          <meshStandardMaterial
+            map={moonTex.map}
+            normalMap={moonTex.normalMap}
+            normalScale={new THREE.Vector2(0.8, 0.8)}
+            emissive="#f8fafc"
+            emissiveMap={moonTex.map}
+            emissiveIntensity={0.85}
+            roughness={0.9}
+            fog={false}
+          />
+        </mesh>
+        {/* Soft Lunar Atmospheric Corona */}
+        <mesh position={[0, 0, -0.5]}>
+          <circleGeometry args={[12.5, 48]} />
+          <meshBasicMaterial
+            color="#cbd5e1"
+            transparent
+            opacity={0.14}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+            fog={false}
+          />
+        </mesh>
+        <mesh position={[0, 0, -0.8]}>
+          <circleGeometry args={[20.0, 48]} />
+          <meshBasicMaterial
+            color="#93c5fd"
+            transparent
+            opacity={0.06}
+            depthWrite={false}
+            blending={THREE.AdditiveBlending}
+            fog={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Sculpted Valley Terrain */}
       <mesh geometry={terrainGeo} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.94} metalness={0.04} />
+        <meshStandardMaterial vertexColors roughness={0.92} metalness={0.04} />
       </mesh>
 
-      {/* ==================== ASHLAR STONE RETAINING WALLS (NORMAL-MAPPED) ==================== */}
+      {/* ==================== CONTINUOUS FLOWING RIVER & FAR MOUNTAIN LAKE ==================== */}
+      {/* Flowing River passing directly underneath the arched bridge (z: -17.3 to -28.7) */}
+      <mesh position={[0, -0.22, -23.0]} rotation={[-Math.PI / 2, 0, 0]} material={waterMaterial}>
+        <planeGeometry args={[72, 11.8]} />
+      </mesh>
+      {/* Stone Riverbanks edging the corridor and plaza shores */}
+      {[-17.35, -28.65].map((rz) => (
+        <mesh key={rz} position={[0, -0.08, rz]} castShadow receiveShadow>
+          <boxGeometry args={[42, 0.45, 0.55]} />
+          <meshStandardMaterial
+            map={ashlarPlazaPBR.map}
+            normalMap={ashlarPlazaPBR.normalMap}
+            roughness={0.85}
+          />
+        </mesh>
+      ))}
+      {/* Vast Mountain Lake beyond the Sanctuary Rear Terrace (visible in valley horizon) */}
+      <mesh position={[0, -0.35, -72]} rotation={[-Math.PI / 2, 0, 0]} material={waterMaterial}>
+        <planeGeometry args={[95, 34]} />
+      </mesh>
+
+      {/* ==================== ARCHED TAIKOBASHI BRIDGE OVER FLOWING RIVER ==================== */}
+      <group position={[0, 0, -23.0]}>
+        <mesh geometry={bridgeArchGeo} castShadow receiveShadow>
+          <meshStandardMaterial
+            map={timber.map}
+            normalMap={timber.normalMap}
+            color="#4a2b1c"
+            roughness={0.58}
+          />
+        </mesh>
+
+        {/* Curved Crimson Handrails, Balusters, Brass Giboshi Finials & Bridge Lanterns */}
+        {[-2.08, 2.08].map((rx) => (
+          <group key={rx} position={[rx, 0, 0]}>
+            {[-5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4].map((pz, idx) => {
+              const t = pz / 5.7;
+              const deckY = 0.95 * (1 - t * t) + 0.12;
+              const isLanternPost = idx === 1 || idx === 3 || idx === 5;
+              return (
+                <group key={pz} position={[0, deckY, pz]}>
+                  <mesh position={[0, 0.46, 0]} castShadow>
+                    <boxGeometry args={[0.14, 0.96, 0.14]} />
+                    <meshStandardMaterial color="#361f14" roughness={0.55} />
+                  </mesh>
+                  {/* Brass Giboshi Finial Cap */}
+                  <mesh position={[0, 0.98, 0]} castShadow>
+                    <sphereGeometry args={[0.085, 10, 10]} />
+                    <meshStandardMaterial color="#F5B971" metalness={0.88} roughness={0.22} />
+                  </mesh>
+                  {isLanternPost && (
+                    <mesh position={[0, 1.15, 0]}>
+                      <boxGeometry args={[0.18, 0.22, 0.18]} />
+                      <meshStandardMaterial
+                        color="#FDE68A"
+                        emissive="#F5B971"
+                        emissiveIntensity={1.65}
+                      />
+                    </mesh>
+                  )}
+                </group>
+              );
+            })}
+            {/* Segmented Curved Crimson Top Rail matching bridge arch */}
+            {[-4.5, -2.7, -0.9, 0.9, 2.7, 4.5].map((midZ, segIdx) => {
+              const zA = midZ - 0.9;
+              const zB = midZ + 0.9;
+              const yA = 0.95 * (1 - (zA / 5.7) ** 2) + 0.88;
+              const yB = 0.95 * (1 - (zB / 5.7) ** 2) + 0.88;
+              const dy = yB - yA;
+              const len = Math.hypot(1.8, dy);
+              const pitch = Math.atan2(dy, 1.8);
+              return (
+                <mesh
+                  key={segIdx}
+                  position={[0, (yA + yB) / 2, midZ]}
+                  rotation={[-pitch, 0, 0]}
+                  castShadow
+                >
+                  <boxGeometry args={[0.12, 0.1, len + 0.04]} />
+                  <meshStandardMaterial color="#9F1239" roughness={0.38} metalness={0.18} />
+                </mesh>
+              );
+            })}
+          </group>
+        ))}
+        <pointLight position={[0, 2.6, 0]} intensity={10} distance={16} color="#FDE68A" />
+      </group>
+
+      {/* ==================== ASHLAR STONE RETAINING WALLS ==================== */}
       {[-9.6, 9.6].map((x) => (
-        <group key={x} position={[x, 0, 5]}>
+        <group key={x} position={[x, 0, 8]}>
           <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.78, 1.1, 54]} />
+            <boxGeometry args={[0.78, 1.1, 50]} />
             <meshStandardMaterial
               map={ashlarPBR.map}
               normalMap={ashlarPBR.normalMap}
               normalScale={new THREE.Vector2(1.2, 1.2)}
               roughnessMap={ashlarPBR.roughnessMap}
-              roughness={0.9}
+              roughness={0.85}
             />
           </mesh>
           <mesh position={[0, 1.16, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.96, 0.14, 54.2]} />
-            <meshStandardMaterial color="#252a36" roughness={0.75} />
+            <boxGeometry args={[0.96, 0.14, 50.2]} />
+            <meshStandardMaterial color="#2a3142" roughness={0.72} />
           </mesh>
         </group>
       ))}
 
       {[-20.4, 20.4].map((x) => (
-        <group key={x} position={[x, 0, -39.2]}>
+        <group key={x} position={[x, 0, -42.5]}>
           <mesh position={[0, 0.65, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.88, 1.3, 35]} />
+            <boxGeometry args={[0.88, 1.3, 28]} />
             <meshStandardMaterial
               map={ashlarPlazaPBR.map}
               normalMap={ashlarPlazaPBR.normalMap}
               normalScale={new THREE.Vector2(1.2, 1.2)}
               roughnessMap={ashlarPlazaPBR.roughnessMap}
-              roughness={0.9}
-            />
-          </mesh>
-          <mesh position={[0, 1.36, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.06, 0.16, 35.2]} />
-            <meshStandardMaterial color="#252a36" roughness={0.75} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* ==================== ANIMATED GLSL REFLECTIVE WATER POOLS ==================== */}
-      {[-5.4, 5.4].map((x) => (
-        <group key={x} position={[x, 0.02, -23.5]}>
-          <mesh position={[0, 0.04, 0]} receiveShadow>
-            <boxGeometry args={[6.4, 0.1, 10.6]} />
-            <meshStandardMaterial
-              map={ashlarPlazaPBR.map}
-              normalMap={ashlarPlazaPBR.normalMap}
               roughness={0.85}
             />
           </mesh>
-          <mesh position={[0, 0.098, 0]} rotation={[-Math.PI / 2, 0, 0]} material={waterMaterial}>
-            <planeGeometry args={[5.8, 10.0]} />
+          <mesh position={[0, 1.36, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.06, 0.16, 28.2]} />
+            <meshStandardMaterial color="#2a3142" roughness={0.72} />
           </mesh>
         </group>
       ))}
 
-      {/* ==================== BOTANICAL INSTANCED TREES (ZERO TOY CONES!) ==================== */}
-      {/* Pine Trunks */}
+      {/* ==================== BOTANICAL TREES, CRAGS & BAMBOO ==================== */}
       <instancedMesh ref={pineTrunkRef} args={[undefined, undefined, pines.length]} castShadow>
         <cylinderGeometry args={[0.1, 0.24, 4.6, 8]} />
-        <meshStandardMaterial color="#271a13" roughness={0.94} />
+        <meshStandardMaterial color="#2c1d15" roughness={0.92} />
       </instancedMesh>
-      {/* Alpha-cutout Pine Needle Branch Clusters */}
       <instancedMesh
         ref={pineCardsRef}
         args={[undefined, undefined, pines.length * CARDS_PER_PINE]}
@@ -498,16 +755,14 @@ export function WorldScenery() {
           map={pineTex}
           alphaTest={0.35}
           side={THREE.DoubleSide}
-          roughness={0.86}
+          roughness={0.84}
         />
       </instancedMesh>
 
-      {/* Maple Trunks */}
       <instancedMesh ref={mapleTrunkRef} args={[undefined, undefined, maples.length]} castShadow>
         <cylinderGeometry args={[0.08, 0.19, 3.0, 8]} />
-        <meshStandardMaterial color="#2b1b15" roughness={0.92} />
+        <meshStandardMaterial color="#2e1e17" roughness={0.9} />
       </instancedMesh>
-      {/* Alpha-cutout Crimson Maple Leaf Clusters */}
       <instancedMesh
         ref={mapleCardsRef}
         args={[undefined, undefined, maples.length * CARDS_PER_MAPLE]}
@@ -518,49 +773,32 @@ export function WorldScenery() {
           map={mapleTex}
           alphaTest={0.35}
           side={THREE.DoubleSide}
-          roughness={0.78}
+          roughness={0.75}
         />
       </instancedMesh>
 
-      {/* FBM-Displaced Organic Granite Crags & Boulders */}
       <instancedMesh ref={rockRef} args={[rockGeo, undefined, rocks.length]} castShadow receiveShadow>
         <meshStandardMaterial
           map={ashlarPlazaPBR.map}
           normalMap={ashlarPlazaPBR.normalMap}
           normalScale={new THREE.Vector2(1.4, 1.4)}
-          roughness={0.9}
+          roughness={0.88}
         />
       </instancedMesh>
 
-      {/* Bamboo Stalks */}
       <instancedMesh ref={bambooRef} args={[undefined, undefined, bamboos.length]} castShadow>
         <cylinderGeometry args={[0.05, 0.072, 4.4, 6]} />
-        <meshStandardMaterial color="#2d4020" roughness={0.6} />
+        <meshStandardMaterial color="#344a26" roughness={0.58} />
       </instancedMesh>
 
-      {/* ==================== DRIFTING VALLEY MIST LAYERS ==================== */}
-      <group ref={mistGroupRef}>
-        {[
-          [-6.5, 0.45, -23.5, 16, 12],
-          [6.5, 0.45, -23.5, 16, 12],
-          [-14.5, 0.7, -42.0, 22, 16],
-          [14.5, 0.7, -42.0, 22, 16],
-          [0, 1.2, -55.0, 38, 20],
-        ].map(([x, y, z, w, h], idx) => (
-          <mesh key={idx} position={[x, y, z]} rotation={[-Math.PI / 2, 0, idx * 0.7]}>
-            <planeGeometry args={[w, h]} />
-            <meshBasicMaterial
-              map={mistTex}
-              transparent
-              opacity={0.18}
-              depthWrite={false}
-              color="#cbd5e1"
-            />
-          </mesh>
-        ))}
-      </group>
+      {/* ==================== DISTANT LAKESIDE VILLAGE LIGHTS & PAVILIONS ==================== */}
+      {villageLights.map((pos, idx) => (
+        <mesh key={idx} position={pos}>
+          <sphereGeometry args={[0.18, 6, 6]} />
+          <meshBasicMaterial color="#FDE68A" fog={false} />
+        </mesh>
+      ))}
 
-      {/* ==================== DISTANT VALLEY PAVILION SILHOUETTES ==================== */}
       {[
         { pos: [-32, getValleyHeight(-32, -62), -62] as [number, number, number], rot: 0.35 },
         { pos: [34, getValleyHeight(34, -64), -64] as [number, number, number], rot: -0.4 },
@@ -568,18 +806,40 @@ export function WorldScenery() {
         <group key={i} position={pav.pos} rotation={[0, pav.rot, 0]}>
           <mesh position={[0, 1.4, 0]}>
             <boxGeometry args={[5.2, 2.8, 4.2]} />
-            <meshStandardMaterial color="#11131a" roughness={0.8} />
+            <meshStandardMaterial color="#181c26" roughness={0.75} />
           </mesh>
           <mesh position={[0, 1.5, 2.15]}>
             <planeGeometry args={[2.2, 1.6]} />
-            <meshStandardMaterial color="#FDE68A" emissive="#F5B971" emissiveIntensity={0.85} />
+            <meshStandardMaterial color="#FDE68A" emissive="#F5B971" emissiveIntensity={1.1} />
           </mesh>
           <mesh position={[0, 3.5, 0]} rotation={[0, Math.PI / 4, 0]}>
             <coneGeometry args={[4.6, 1.8, 4]} />
-            <meshStandardMaterial color="#0b0d14" roughness={0.6} />
+            <meshStandardMaterial color="#121622" roughness={0.55} />
           </mesh>
         </group>
       ))}
+
+      {/* ==================== DRIFTING SHORELINE & VALLEY MIST ==================== */}
+      <group ref={mistGroupRef}>
+        {[
+          [-10.0, 0.4, -23.0, 18, 12],
+          [10.0, 0.4, -23.0, 18, 12],
+          [-14.5, 0.7, -42.0, 22, 16],
+          [14.5, 0.7, -42.0, 22, 16],
+          [0, 1.1, -64.0, 48, 22],
+        ].map(([x, y, z, w, h], idx) => (
+          <mesh key={idx} position={[x, y, z]} rotation={[-Math.PI / 2, 0, idx * 0.7]}>
+            <planeGeometry args={[w, h]} />
+            <meshBasicMaterial
+              map={mistTex}
+              transparent
+              opacity={0.2}
+              depthWrite={false}
+              color="#cbd5e1"
+            />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }

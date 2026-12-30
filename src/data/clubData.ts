@@ -4,176 +4,143 @@ export type ActiveView = 'journey' | DomainId | EventId;
 
 export interface DomainInfo {
   id: DomainId;
+  code: string;
   name: string;
   shortName: string;
   tagline: string;
   description: string;
   accentHex: string;
-  badgeText: string;
   position: [number, number, number];
   stack: string[];
-  weeklyRitual: string;
-  projectsCount: string;
-  leadTitle: string;
+  ritual: string;
+  output: string;
 }
 
 export interface EventInfo {
   id: EventId;
+  eyebrow: string;
   name: string;
-  kanjiOrSub: string;
   tagline: string;
   description: string;
   accentHex: string;
   schedule: string;
   format: string;
   venue: string;
-  prizeOrPerks: string;
-  highlights: { title: string; detail: string }[];
-  tracksOrBelts: { label: string; meta: string }[];
+  perks: string;
+  tracks: { label: string; meta: string }[];
   ctaLabel: string;
 }
 
 export const CLUB_INFO = {
-  institute: 'PW Institute of Innovation (PWIOI)',
-  name: 'PWIOI TECH CLUB',
-  motto: 'Architects of Code, Systems & Frontier Intelligence',
+  chapter: '01 — THE COLLECTIVE',
+  institute: 'PW Institute of Innovation',
+  name: 'PW IOI TECH CLUB',
+  headline: 'LATE NIGHTS, REAL BUILDS, ONE CAMPUS COLLECTIVE.',
   summary:
-    'The official student-led engineering collective at PWIOI. We bridge classroom fundamentals with production engineering—shipping full-stack platforms, dominating algorithmic arenas, training neural architectures, and contributing to global open-source ecosystems.',
+    'The Tech Club begins where the lecture ends — inside a quiet lab glowing with terminal light and warm lanterns. Every cohort ships production software, masters algorithms, trains neural systems, and contributes to open source.',
   stats: [
-    { label: 'Active Builders', value: '420+' },
-    { label: 'Core Domains', value: '04' },
-    { label: 'Flagship Arenas', value: '12/yr' },
-    { label: 'Shipped Repos', value: '65+' },
+    { label: 'CORE DOMAINS', value: '04' },
+    { label: 'SHIPPED PROJECTS', value: '24+' },
+    { label: 'ACTIVE BUILDERS', value: '450+' },
+    { label: 'HACKATHONS WON', value: '18' },
   ],
 };
 
 export const DOMAINS: DomainInfo[] = [
   {
     id: 'web-dev',
+    code: '01',
     name: 'Web Development',
     shortName: 'WEB DEV',
-    tagline: 'Spatial interfaces, distributed backends & resilient cloud systems',
+    tagline: 'Full-stack architecture, WebGL craft & resilient systems',
     description:
-      'From sub-millisecond edge APIs to real-time 3D WebGL experiences, the Web Dev guild designs and ships PWIOI’s production web infrastructure, campus tools, and interactive showcases.',
-    accentHex: '#38bdf8',
-    badgeText: 'DOMAIN 01 // FULL-STACK & 3D WEB',
-    position: [-6.6, 0, -4],
-    stack: ['TypeScript', 'React / Next.js', 'Three.js / WebGL', 'Node & Go', 'Docker'],
-    weeklyRitual: 'Ship-It Fridays — Live PR reviews & deployment sprints',
-    projectsCount: '24 Live Apps',
-    leadTitle: 'Systems & Frontend Guild',
+      'Builds PWIOI’s production campus platforms, real-time multiplayer tools, and interactive web experiences from database internals to responsive interfaces.',
+    accentHex: '#FDE68A',
+    position: [-5.8, 0, -3.5],
+    stack: ['TypeScript', 'React / Next.js', 'Three.js', 'Node & Go', 'PostgreSQL'],
+    ritual: 'Ship-It Fridays — Live architecture reviews & deployments',
+    output: '24+ Deployed Campus Apps',
   },
   {
     id: 'cp',
+    code: '02',
     name: 'Competitive Programming',
     shortName: 'COMPETITIVE PROG',
-    tagline: 'Asymptotic mastery, ICPC drills & algorithmic speedrunning',
+    tagline: 'Algorithmic precision, ICPC drills & speed problem-solving',
     description:
-      'Sharpens problem-solving under extreme time pressure. Members tackle graph theory, segment trees, dynamic programming, and math-heavy challenges for ICPC, Codeforces, and global coding battles.',
-    accentHex: '#34d399',
-    badgeText: 'DOMAIN 02 // ALGORITHMS & ICPC',
-    position: [6.6, 0, -4],
-    stack: ['C++20', 'Graphs & Trees', 'Dynamic Programming', 'Number Theory', 'ICPC Prep'],
-    weeklyRitual: 'Wednesday Upsolve Arena — Rated mock contests & editorial breakdowns',
-    projectsCount: '1,800+ Problems Solved',
-    leadTitle: 'Algorithmic Combat Wing',
+      'Sharpens data structures, graph theory, dynamic programming, and math under contest pressure for Codeforces, LeetCode, and ICPC regionals.',
+    accentHex: '#E11D48',
+    position: [5.8, 0, -3.5],
+    stack: ['C++20', 'Graphs & Trees', 'Dynamic Programming', 'Segment Trees', 'ICPC'],
+    ritual: 'Wednesday Upsolve Arena — Rated mock contests & editorials',
+    output: '1,800+ Editorial Problems',
   },
   {
     id: 'aiml',
+    code: '03',
     name: 'AI / Machine Learning',
-    shortName: 'AI & ML',
-    tagline: 'Neural architectures, multimodal agents & applied research',
+    shortName: 'AI / ML',
+    tagline: 'Applied neural systems, computer vision & local inference',
     description:
-      'Explores transformers, computer vision, reinforcement learning, and agentic pipelines. Teams build fine-tuned models, compete in Kaggle tracks, and publish reproducible campus research.',
-    accentHex: '#c084fc',
-    badgeText: 'DOMAIN 03 // NEURAL SYSTEMS & AGENTS',
-    position: [-6.6, 0, -14.5],
-    stack: ['PyTorch', 'Transformers', 'Computer Vision', 'RAG & Agents', 'CUDA / Triton'],
-    weeklyRitual: 'Paper-to-Code Labs — Implementing seminal AI papers from scratch',
-    projectsCount: '14 Trained Models',
-    leadTitle: 'Intelligence Research Lab',
+      'Moves past API wrappers to build evaluation harnesses, fine-tuned open-weight models, RAG pipelines, and real-time computer vision systems.',
+    accentHex: '#F5B971',
+    position: [-5.8, 0, -13.5],
+    stack: ['PyTorch', 'Transformers', 'Computer Vision', 'RAG Systems', 'LoRA'],
+    ritual: 'Paper-to-Code Labs — Weekly implementation from scratch',
+    output: '14 Trained Open Models',
   },
   {
     id: 'open-source',
+    code: '04',
     name: 'Open Source',
     shortName: 'OPEN SOURCE',
-    tagline: 'Public goods, GSoC mentorship & upstream kernel/tooling patches',
+    tagline: 'Public developer tools, Linux internals & GSoC mentorship',
     description:
-      'Cultivates a contributor-first mindset: clean git history, RFC writing, maintainer workflows, and preparing students for Google Summer of Code, LFX Mentorship, and Hacktoberfest.',
-    accentHex: '#fbbf24',
-    badgeText: 'DOMAIN 04 // UPSTREAM & GSOC',
-    position: [6.6, 0, -14.5],
-    stack: ['Git Internals', 'Linux & Rust', 'CI/CD Pipelines', 'GSoC / LFX', 'OSS Tooling'],
-    weeklyRitual: 'First-PR Clinic — Triaging real upstream issues together',
-    projectsCount: '90+ Upstream PRs',
-    leadTitle: 'Open Guild & Maintainers',
+      'Guides builders from their first upstream pull request to maintaining shared campus toolkits, CLI utilities, and GSoC / LFX contributions.',
+    accentHex: '#F4F4F0',
+    position: [5.8, 0, -13.5],
+    stack: ['Git Internals', 'Linux & Rust', 'CI/CD', 'GSoC / LFX', 'UI Toolkits'],
+    ritual: 'First-PR Sprints — Triaging real upstream issues together',
+    output: '40+ Public Repositories',
   },
 ];
 
 export const EVENTS: Record<EventId, EventInfo> = {
   'coding-dojo': {
     id: 'coding-dojo',
+    eyebrow: '道場 • ARENA 01 — CODING DOJO',
     name: 'THE CODING DOJO',
-    kanjiOrSub: '道場 • DISCIPLINE OF THE BLADE & BYTE',
-    tagline: 'Step inside the sanctuary where algorithmic discipline meets live combat coding.',
+    tagline: 'Step inside the sanctuary where algorithmic discipline meets live terminal combat.',
     description:
-      'The Coding Dojo is PWIOI’s signature weekly & seasonal mastery arena. Styled after a traditional martial dojo, coders progress through ranked belt katas—from White Belt fundamentals to Black Belt Grandmaster system & algorithmic duels—judged live by senior Senseis.',
-    accentHex: '#f97316',
-    schedule: 'Every Saturday • 5:00 PM – 8:00 PM IST',
-    format: 'Live Kata Rounds • 1v1 Speed Duels • Sensei Code Reviews',
-    venue: 'PWIOI Innovation Hall & Cyber Dojo Arena',
-    prizeOrPerks: 'Black Belt Rank Insignia • ICPC Stipends • ₹25,000 Seasonal Bounty',
-    highlights: [
-      {
-        title: '1v1 Live Terminal Duels',
-        detail: 'Head-to-head algorithmic sprints projected live on the Dojo wall with zero-hint constraints.',
-      },
-      {
-        title: 'Kata & Clean-Code Critique',
-        detail: 'Senseis grade not just AC verdicts, but time complexity, memory footprint, and idiomatic style.',
-      },
-      {
-        title: 'Midnight Shadow Blitz',
-        detail: 'Monthly 90-minute endurance trial with escalating boss problems and live leaderboard swaps.',
-      },
-    ],
-    tracksOrBelts: [
-      { label: 'White → Green Belt', meta: 'Arrays, Recursion, Binary Search & STL Mastery' },
-      { label: 'Blue → Indigo Belt', meta: 'Graphs, DP, Segment Trees & Bitmasking' },
+      'PWIOI’s signature mastery arena styled after a traditional martial dojo. Coders climb ranked belt katas—from White Belt fundamentals to Black Belt Grandmaster duels—reviewed live by senior Senseis.',
+    accentHex: '#E11D48',
+    schedule: 'Every Saturday · 5:00 PM – 8:00 PM',
+    format: '1v1 Live Terminal Duels · Kata Critiques · Timed Blitz',
+    venue: 'PWIOI Night Lab & Dojo Pavilion',
+    perks: 'Black Belt Rank · ICPC Stipends · ₹25,000 Seasonal Bounty',
+    tracks: [
+      { label: 'White → Green Belt', meta: 'Arrays, Binary Search, Recursion & STL Mastery' },
+      { label: 'Blue → Indigo Belt', meta: 'Graphs, Dynamic Programming & Segment Trees' },
       { label: 'Black Belt Sensei', meta: 'Flows, String Automata & Sub-second Optimization' },
     ],
-    ctaLabel: 'Claim Your Dojo Belt',
+    ctaLabel: 'Enter Dojo Cohort',
   },
   garuda: {
     id: 'garuda',
+    eyebrow: 'गरुड़ • ARENA 02 — GARUDA FLAGSHIP',
     name: 'GARUDA SUMMIT & HACKATHON',
-    kanjiOrSub: 'गरुड़ • SOAR ABOVE THE HORIZON',
-    tagline: 'PWIOI’s flagship national tech summit, 36-hour buildathon & frontier showcase.',
+    tagline: 'PWIOI’s flagship 36-hour nocturnal buildathon & engineering summit.',
     description:
-      'Named after the mythical king of eagles for unmatched vision and velocity, GARUDA is PWIOI Tech Club’s crown-jewel annual event. Hundreds of student engineers converge for 36 hours of relentless prototyping across Autonomous AI, Next-Gen Web, Robotics, and High-Scale Systems.',
-    accentHex: '#f59e0b',
-    schedule: 'Annual Flagship • 36-Hour Nonstop Sprint',
-    format: 'Teams of 2–4 • Industry Jury • Live Hardware & Cloud Demos',
-    venue: 'PWIOI Main Auditorium & Garuda Sanctuary Courtyard',
-    prizeOrPerks: '₹2,50,000+ Prize Pool • Cloud Credits • Fast-Track Internships',
-    highlights: [
-      {
-        title: '36-Hour Skyforge Buildathon',
-        detail: 'Round-the-clock mentor check-ins, API sandboxes, and midnight pitch clinics.',
-      },
-      {
-        title: 'Eagle-Eye Jury Finals',
-        detail: 'Live stage architecture defense in front of CTOs, OSS maintainers, and AI founders.',
-      },
-      {
-        title: 'Founder & Systems Keynotes',
-        detail: 'Deep-dive fireside chats on building distributed systems, spatial computing, and applied AI.',
-      },
-    ],
-    tracksOrBelts: [
-      { label: 'Track I — Autonomous AI & Agents', meta: 'Multimodal workflows, edge inference & real-world automation' },
-      { label: 'Track II — Spatial Web & Cloud', meta: 'WebGL, real-time multiplayer, distributed infra & dev-tools' },
-      { label: 'Track III — Open Innovation & Civic', meta: 'FinTech, HealthTech, Campus OS & Open-Source Public Goods' },
+      'Named after the mythical eagle for keen vision and velocity, GARUDA unites student builders for 36 hours of real-world prototyping across AI Systems, Spatial Web, and Open Innovation.',
+    accentHex: '#FDE68A',
+    schedule: 'Annual Flagship · 36-Hour Nonstop Sprint',
+    format: 'Squads of 2–4 · Live Architecture Jury · Hardware & Cloud Demos',
+    venue: 'PWIOI Main Auditorium & Sanctuary Courtyard',
+    perks: '₹2,50,000+ Prize Pool · Cloud Credits · Fast-Track Internships',
+    tracks: [
+      { label: 'Track I — Applied AI & Systems', meta: 'Local inference, autonomous agents & edge vision' },
+      { label: 'Track II — Web & Spatial Craft', meta: 'Interactive 3D, real-time collaboration & dev-tools' },
+      { label: 'Track III — Open Innovation', meta: 'Campus platforms, FinTech & open-source public goods' },
     ],
     ctaLabel: 'Register Squad for Garuda',
   },

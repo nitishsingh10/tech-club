@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { Environment, Lightformer, MeshReflectorMaterial, Sparkles } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette } from '@react-three/postprocessing';
+import { Environment, Lightformer } from '@react-three/drei';
 import { createBasaltTextures } from './proceduralTextures';
 
 export function SceneEnvironment() {
@@ -8,146 +7,126 @@ export function SceneEnvironment() {
 
   return (
     <>
-      <color attach="background" args={['#040711']} />
-      <fog attach="fog" args={['#040711', 26, 98]} />
+      {/* Obsidian Night sky matching #06070B */}
+      <color attach="background" args={['#06070B']} />
+      <fog attach="fog" args={['#06070B', 24, 92]} />
 
-      {/* Studio + Architectural HDRI Environment for realistic metallic & glass reflections */}
-      <Environment resolution={512} frames={1}>
+      {/* Pre-baked static studio HDRI environment (frames=1 -> zero per-frame GPU cost!) */}
+      <Environment resolution={256} frames={1}>
         <group rotation={[-Math.PI / 4, 0, 0]}>
-          {/* Cool overhead architectural skylight */}
+          {/* Cool moonlit zenith */}
           <Lightformer
             form="rect"
-            intensity={2.4}
-            color="#93c5fd"
+            intensity={1.6}
+            color="#cbd5e1"
             scale={[24, 12, 1]}
             position={[0, 14, -10]}
             rotation={[Math.PI / 2, 0, 0]}
           />
-          {/* Crisp cyan gateway rim */}
+          {/* Crimson moon rim */}
           <Lightformer
-            form="ring"
-            intensity={2.8}
-            color="#38bdf8"
+            form="circle"
+            intensity={2.2}
+            color="#E11D48"
             scale={[10, 10, 1]}
-            position={[0, 6, 18]}
+            position={[0, 8, -30]}
           />
-          {/* Warm amber bounce from Coding Dojo (left) */}
+          {/* Warm lantern bounce (Dojo side) */}
           <Lightformer
             form="rect"
-            intensity={2.5}
-            color="#fb923c"
-            scale={[16, 8, 1]}
-            position={[-18, 5, -38]}
+            intensity={2.0}
+            color="#FDE68A"
+            scale={[14, 7, 1]}
+            position={[-16, 4, -36]}
             rotation={[0, Math.PI / 2.4, 0]}
           />
-          {/* Golden Garuda rim highlight (right) */}
+          {/* Warm gold rim (Garuda side) */}
           <Lightformer
             form="rect"
-            intensity={3.0}
-            color="#fbbf24"
-            scale={[16, 10, 1]}
-            position={[18, 8, -38]}
+            intensity={2.2}
+            color="#F5B971"
+            scale={[14, 8, 1]}
+            position={[16, 6, -36]}
             rotation={[0, -Math.PI / 2.4, 0]}
-          />
-          {/* Soft cool horizon fill */}
-          <Lightformer
-            form="rect"
-            intensity={1.1}
-            color="#1e293b"
-            scale={[40, 6, 1]}
-            position={[0, 2, -55]}
           />
         </group>
       </Environment>
 
-      {/* Balanced ambient + hemisphere fill */}
-      <hemisphereLight args={['#3b82f6', '#0b0f1c', 0.45]} />
+      {/* Natural nocturnal sky + mossy ground bounce */}
+      <hemisphereLight args={['#94a3b8', '#1A2212', 0.42]} />
 
-      {/* Main high-resolution shadow-casting key light */}
+      {/* Single crisp 1024x1024 directional key light for clean shadows at 60fps */}
       <directionalLight
-        position={[18, 28, 14]}
-        intensity={1.75}
-        color="#e0f2fe"
+        position={[16, 26, 12]}
+        intensity={1.45}
+        color="#f1f5f9"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[1024, 1024]}
         shadow-camera-near={2}
-        shadow-camera-far={95}
-        shadow-camera-left={-36}
-        shadow-camera-right={36}
-        shadow-camera-top={44}
-        shadow-camera-bottom={-44}
-        shadow-bias={-0.0003}
-        shadow-normalBias={0.02}
+        shadow-camera-far={90}
+        shadow-camera-left={-32}
+        shadow-camera-right={32}
+        shadow-camera-top={42}
+        shadow-camera-bottom={-42}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.025}
       />
 
-      {/* Cool rim backlight from behind the plaza */}
-      <directionalLight position={[-14, 18, -62]} intensity={0.85} color="#6366f1" />
+      {/* Subtle crimson moon rim backlight */}
+      <directionalLight position={[0, 14, -65]} intensity={0.95} color="#E11D48" />
 
-      {/* Subtle atmospheric digital dust motes */}
-      <Sparkles
-        count={140}
-        scale={[44, 14, 78]}
-        position={[0, 5, -14]}
-        size={1.7}
-        speed={0.28}
-        opacity={0.45}
-        color="#7dd3fc"
-      />
+      {/* ==================== CRIMSON MOON HORIZON ==================== */}
+      <group position={[0, 13.5, -78]}>
+        <mesh>
+          <circleGeometry args={[7.2, 48]} />
+          <meshBasicMaterial color="#E11D48" fog={false} />
+        </mesh>
+        <mesh position={[0, 0, -0.2]}>
+          <circleGeometry args={[12.5, 48]} />
+          <meshBasicMaterial color="#E11D48" transparent opacity={0.14} fog={false} />
+        </mesh>
+      </group>
 
-      {/* Reflective architectural dark basalt courtyard floor */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, -14]} receiveShadow>
-        <planeGeometry args={[140, 150]} />
-        <MeshReflectorMaterial
-          blur={[320, 110]}
-          resolution={1024}
-          mixBlur={0.85}
-          mixStrength={48}
-          roughness={0.34}
-          depthScale={1.1}
-          minDepthThreshold={0.4}
-          maxDepthThreshold={1.4}
-          color="#0a0f1c"
-          metalness={0.68}
-          mirror={0.72}
-          roughnessMap={basalt.roughnessMap}
+      {/* ==================== WET DARK STONE COURTYARD FLOOR ==================== */}
+      {/* Uses fast PBR specular + Environment reflections (0 extra render passes!) */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, -16]} receiveShadow>
+        <planeGeometry args={[130, 140]} />
+        <meshStandardMaterial
           map={basalt.map}
+          roughnessMap={basalt.roughnessMap}
+          color="#0B0D14"
+          roughness={0.28}
+          metalness={0.42}
+          envMapIntensity={1.25}
         />
       </mesh>
 
-      {/* Luminous central axial runway guiding the user's eye from Gateway -> Domains -> Plaza */}
-      <group position={[0, 0.012, -10]}>
+      {/* Real-life stone flagstone walkway leading from Gateway to Sanctuary Plaza */}
+      <group position={[0, 0.01, -10]}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[4.4, 76]} />
-          <meshStandardMaterial
-            color="#0b1120"
-            roughness={0.25}
-            metalness={0.85}
-          />
+          <planeGeometry args={[3.8, 74]} />
+          <meshStandardMaterial color="#12151f" roughness={0.58} metalness={0.18} />
         </mesh>
-        {/* Left & Right glowing guide rails */}
-        {[-2.25, 2.25].map((x) => (
-          <mesh key={x} position={[x, 0.02, 0]}>
-            <boxGeometry args={[0.06, 0.03, 76]} />
-            <meshStandardMaterial
-              color="#38bdf8"
-              emissive="#38bdf8"
-              emissiveIntensity={1.6}
-              toneMapped={false}
-            />
+        {/* Subtle stone curb edging */}
+        {[-1.95, 1.95].map((x) => (
+          <mesh key={x} position={[x, 0.03, 0]} receiveShadow>
+            <boxGeometry args={[0.14, 0.06, 74]} />
+            <meshStandardMaterial color="#1f2433" roughness={0.72} metalness={0.15} />
           </mesh>
         ))}
       </group>
 
-      {/* MSAA-preserving Postprocessing (multisampling=4 keeps crisp anti-aliasing!) */}
-      <EffectComposer multisampling={4}>
-        <Bloom
-          mipmapBlur
-          luminanceThreshold={1.08}
-          luminanceSmoothing={0.25}
-          intensity={0.42}
-        />
-        <Vignette eskil={false} offset={0.26} darkness={0.46} />
-      </EffectComposer>
+      {/* Distant dark mossy hills framing the sanctuary horizon (echoing hero_sanctuary) */}
+      <group position={[0, 0, -64]}>
+        <mesh position={[-28, 1.8, 4]} rotation={[0, 0.15, 0]} receiveShadow>
+          <coneGeometry args={[22, 7.5, 7]} />
+          <meshStandardMaterial color="#12180e" roughness={0.95} />
+        </mesh>
+        <mesh position={[30, 2.2, 6]} rotation={[0, -0.2, 0]} receiveShadow>
+          <coneGeometry args={[24, 8.2, 7]} />
+          <meshStandardMaterial color="#10150d" roughness={0.95} />
+        </mesh>
+      </group>
     </>
   );
 }

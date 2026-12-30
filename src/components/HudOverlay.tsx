@@ -1,15 +1,12 @@
-import { useState } from 'react';
+import { MutableRefObject, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ChevronDown,
-  Code2,
-  Compass,
   Cpu,
   Feather,
   GitBranch,
   Layers,
-  Sparkles,
   Swords,
   Terminal,
   X,
@@ -22,37 +19,35 @@ import {
   EVENTS,
   EventId,
 } from '../data/clubData';
-import { DecryptedText, MagnetButton, SpotlightCard } from './ReactBitsUI';
+import { StoryAct } from '../three/CameraRig';
+import { SpotlightCard } from './ReactBitsUI';
 
 interface HudOverlayProps {
-  scrollProgress: number;
+  act: StoryAct;
   activeView: ActiveView;
+  scrubberInputRef: MutableRefObject<HTMLInputElement | null>;
+  scrubberPctRef: MutableRefObject<HTMLSpanElement | null>;
   onJumpToScroll: (progress: number) => void;
   onSelectView: (view: ActiveView) => void;
 }
 
 const DOMAIN_ICONS: Record<DomainId, React.ReactNode> = {
-  'web-dev': <Layers className="w-4 h-4 text-sky-400" />,
-  cp: <Terminal className="w-4 h-4 text-emerald-400" />,
-  aiml: <Cpu className="w-4 h-4 text-purple-400" />,
-  'open-source': <GitBranch className="w-4 h-4 text-amber-400" />,
+  'web-dev': <Layers className="w-4 h-4 text-[#FDE68A]" />,
+  cp: <Terminal className="w-4 h-4 text-[#E11D48]" />,
+  aiml: <Cpu className="w-4 h-4 text-[#F5B971]" />,
+  'open-source': <GitBranch className="w-4 h-4 text-[#F4F4F0]" />,
 };
 
 export function HudOverlay({
-  scrollProgress,
+  act,
   activeView,
+  scrubberInputRef,
+  scrubberPctRef,
   onJumpToScroll,
   onSelectView,
 }: HudOverlayProps) {
   const [modalTitle, setModalTitle] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
-
-  const act =
-    scrollProgress < 0.23
-      ? 'gateway'
-      : scrollProgress < 0.64
-        ? 'domains'
-        : 'events';
 
   const activeDomain = DOMAINS.find((d) => d.id === activeView) || null;
   const activeEvent =
@@ -67,33 +62,42 @@ export function HudOverlay({
 
   return (
     <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-4 sm:p-6">
-      {/* ==================== TOP GLASS NAVBAR ==================== */}
-      <header className="pointer-events-auto mx-auto flex w-full max-w-7xl items-center justify-between gap-3 rounded-2xl border border-white/10 bg-slate-950/60 px-4 py-2.5 backdrop-blur-xl shadow-lg">
+      {/* ==================== PERSISTENT EDITORIAL NAVBAR ==================== */}
+      <header className="pointer-events-auto mx-auto flex w-full max-w-7xl items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#06070B]/75 px-4 py-2.5 backdrop-blur-xl">
         <button
           onClick={() => {
             onSelectView('journey');
             onJumpToScroll(0);
           }}
-          className="flex items-center gap-2.5 text-left cursor-pointer group"
+          className="flex items-center gap-3 text-left cursor-pointer group"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 border border-sky-400/30 text-sky-300 group-hover:bg-sky-500/25 transition">
-            <Code2 className="w-4 h-4" />
-          </div>
+          {/* Torii-inspired PW IOI SVG mark from tech-club-site */}
+          <span className="flex h-8 w-8 items-center justify-center rounded-md bg-white/[0.04] border border-white/10">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M3 6.5h18M6.5 6.5v12M17.5 6.5v12M3 10.5h18"
+                stroke="#E11D48"
+                strokeWidth="2"
+                strokeLinecap="square"
+              />
+              <circle cx="12" cy="14.5" r="1.6" fill="#FDE68A" />
+            </svg>
+          </span>
           <div>
-            <div className="font-display text-sm font-bold tracking-wider text-white">
-              PWIOI <span className="text-sky-400">//</span> TECH CLUB
+            <div className="font-display text-sm font-bold tracking-wider text-[#F4F4F0]">
+              PW IOI
             </div>
-            <div className="font-mono-code text-[10px] tracking-widest text-slate-400">
-              PW INSTITUTE OF INNOVATION
+            <div className="font-mono-code text-[10px] tracking-[0.18em] text-[#F4F4F0]/55">
+              TECH CLUB · INNOVATION
             </div>
           </div>
         </button>
 
-        {/* Navigation Waypoints */}
-        <nav className="hidden md:flex items-center gap-1.5 rounded-xl bg-white/5 p-1 border border-white/10">
+        {/* Chapter Links */}
+        <nav className="hidden md:flex items-center gap-1 font-mono-code text-[11px] tracking-[0.16em]">
           {[
             {
-              label: 'Gateway',
+              label: '00 THRESHOLD',
               active: activeView === 'journey' && act === 'gateway',
               onClick: () => {
                 onSelectView('journey');
@@ -101,7 +105,7 @@ export function HudOverlay({
               },
             },
             {
-              label: 'Club & Domains',
+              label: '01 DOMAINS',
               active:
                 (activeView === 'journey' && act === 'domains') || Boolean(activeDomain),
               onClick: () => {
@@ -110,7 +114,7 @@ export function HudOverlay({
               },
             },
             {
-              label: 'Events Plaza',
+              label: '02 EVENTS',
               active: activeView === 'journey' && act === 'events',
               onClick: () => {
                 onSelectView('journey');
@@ -118,12 +122,12 @@ export function HudOverlay({
               },
             },
             {
-              label: 'Coding Dojo',
+              label: 'CODING DOJO',
               active: activeView === 'coding-dojo',
               onClick: () => onSelectView('coding-dojo'),
             },
             {
-              label: 'Garuda',
+              label: 'GARUDA',
               active: activeView === 'garuda',
               onClick: () => onSelectView('garuda'),
             },
@@ -131,10 +135,10 @@ export function HudOverlay({
             <button
               key={nav.label}
               onClick={nav.onClick}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+              className={`rounded-md px-3 py-1.5 transition cursor-pointer ${
                 nav.active
-                  ? 'bg-sky-500/20 text-sky-200 border border-sky-400/40 shadow-[0_0_16px_rgba(56,189,248,0.2)]'
-                  : 'text-slate-300 hover:text-white hover:bg-white/5 border border-transparent'
+                  ? 'bg-[#E11D48]/18 text-[#F4F4F0] border border-[#E11D48]/50'
+                  : 'text-[#F4F4F0]/65 hover:text-[#F4F4F0] hover:bg-white/5 border border-transparent'
               }`}
             >
               {nav.label}
@@ -142,62 +146,60 @@ export function HudOverlay({
           ))}
         </nav>
 
-        <MagnetButton
+        <button
           onClick={() => openRegistration('Join PWIOI Tech Club')}
-          className="rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-white shadow-[0_0_20px_rgba(56,189,248,0.35)] hover:brightness-110"
+          className="rounded border border-[#E11D48] bg-[#E11D48] px-3.5 py-1.5 font-mono-code text-[11px] font-semibold tracking-[0.18em] text-white hover:bg-[#F04E5E] transition cursor-pointer"
         >
-          Join Club
-        </MagnetButton>
+          JOIN
+        </button>
       </header>
 
-      {/* ==================== CENTER DYNAMIC STAGE HUD ==================== */}
+      {/* ==================== DYNAMIC STAGE HUD ==================== */}
       <main className="relative mx-auto flex w-full max-w-7xl flex-1 items-center justify-between py-4">
-        {/* ACT 0: GATEWAY HERO */}
+        {/* ACT 0: SANCTUARY THRESHOLD */}
         {activeView === 'journey' && act === 'gateway' && (
-          <div className="flex w-full flex-col items-start justify-between h-full py-4">
-            <div className="pointer-events-auto max-w-lg rounded-2xl border border-white/10 bg-slate-950/45 p-5 backdrop-blur-md">
-              <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-500/10 px-3 py-1 text-[11px] font-mono-code text-sky-300">
-                <Sparkles className="w-3.5 h-3.5" />
-                <DecryptedText text="INTERACTIVE 3D SANCTUARY" />
+          <div className="flex w-full flex-col items-start justify-end h-full pb-4">
+            <div className="pointer-events-auto max-w-lg rounded-xl border border-white/10 bg-[#06070B]/70 p-5 backdrop-blur-md">
+              <div className="inline-flex items-center gap-2 font-mono-code text-[11px] tracking-[0.18em] text-[#F4F4F0]/75">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48] shadow-[0_0_10px_#E11D48]" />
+                CHAPTER 00 — PW INSTITUTE OF INNOVATION
               </div>
-              <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight text-white leading-[1.08]">
-                <span className="shiny-text">Enter the PWIOI</span>
-                <br />
-                Engineering Nexus
+              <h1 className="mt-2.5 font-display text-3xl sm:text-5xl font-bold tracking-tight text-[#F4F4F0] leading-[0.98] uppercase">
+                Where Code Reveals the Unseen.
               </h1>
-              <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-                Scroll to fly straight through the portal into our four technical guilds and step inside our flagship 3D arenas.
+              <p className="mt-3 text-sm text-[#F4F4F0]/72 leading-relaxed font-light">
+                Scroll to move forward through the sanctuary — explore our four technical domains and step inside our flagship 3D arenas.
               </p>
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <MagnetButton
+                <button
                   onClick={() => onJumpToScroll(0.42)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white text-slate-950 px-4 py-2.5 text-xs font-bold hover:bg-sky-100"
+                  className="inline-flex items-center gap-2 rounded bg-[#E11D48] px-4 py-2.5 font-mono-code text-[11px] font-semibold tracking-[0.16em] text-white hover:bg-[#F04E5E] transition cursor-pointer"
                 >
-                  Zoom Into Domains
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </MagnetButton>
+                  ENTER COLLECTIVE <ArrowRight className="w-3.5 h-3.5" />
+                </button>
                 <button
                   onClick={() => onJumpToScroll(0.95)}
-                  className="rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-medium text-slate-200 hover:bg-white/10 transition cursor-pointer"
+                  className="rounded-full border border-white/25 bg-[#0B0D14]/60 px-4 py-2 font-mono-code text-[11px] tracking-[0.16em] text-[#F4F4F0] hover:border-[#E11D48] transition cursor-pointer"
                 >
-                  Skip to Events Plaza
+                  EVENTS PLAZA
                 </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* ACT 1: CLUB INFO & 4 DOMAINS */}
+        {/* ACT 1: THE COLLECTIVE & 4 DOMAINS */}
         {activeView === 'journey' && act === 'domains' && (
           <div className="flex w-full flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <SpotlightCard className="pointer-events-auto max-w-md p-5">
-              <div className="font-mono-code text-[11px] tracking-widest text-sky-400">
-                01 // ABOUT PWIOI TECH CLUB
+              <div className="inline-flex items-center gap-2 font-mono-code text-[11px] tracking-[0.18em] text-[#F4F4F0]/75">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48]" />
+                {CLUB_INFO.chapter}
               </div>
-              <h2 className="mt-1.5 font-display text-2xl font-bold text-white">
-                {CLUB_INFO.motto}
+              <h2 className="mt-2 font-display text-2xl font-bold text-[#F4F4F0] leading-tight uppercase">
+                {CLUB_INFO.headline}
               </h2>
-              <p className="mt-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <p className="mt-2.5 text-xs sm:text-sm text-[#F4F4F0]/72 leading-relaxed font-light">
                 {CLUB_INFO.summary}
               </p>
 
@@ -205,44 +207,43 @@ export function HudOverlay({
                 {CLUB_INFO.stats.map((st) => (
                   <div
                     key={st.label}
-                    className="rounded-xl border border-white/10 bg-white/5 px-3 py-2"
+                    className="rounded-lg border border-white/10 bg-[#0B0D14]/70 px-3 py-2"
                   >
-                    <div className="font-display text-lg font-bold text-white">
+                    <div className="font-display text-lg font-bold text-[#FDE68A]">
                       {st.value}
                     </div>
-                    <div className="text-[11px] text-slate-400">{st.label}</div>
+                    <div className="font-mono-code text-[10px] tracking-wider text-[#F4F4F0]/55">
+                      {st.label}
+                    </div>
                   </div>
                 ))}
               </div>
             </SpotlightCard>
 
-            {/* Right-side Quick Domain Selector */}
             <SpotlightCard className="pointer-events-auto w-full lg:w-80 p-4">
-              <div className="mb-2.5 flex items-center justify-between">
-                <span className="font-mono-code text-[11px] tracking-wider text-slate-400">
-                  04 CORE DOMAINS
-                </span>
-                <span className="text-[10px] text-sky-400">Click 3D monolith or card</span>
+              <div className="mb-2.5 flex items-center justify-between font-mono-code text-[10px] tracking-[0.16em]">
+                <span className="text-[#F4F4F0]/60">04 CORE DOMAINS</span>
+                <span className="text-[#FDE68A]">CLICK PLINTH OR CARD</span>
               </div>
               <div className="grid grid-cols-2 lg:grid-cols-1 gap-2">
                 {DOMAINS.map((dom) => (
                   <button
                     key={dom.id}
                     onClick={() => onSelectView(dom.id)}
-                    className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-left hover:border-white/25 hover:bg-white/[0.08] transition cursor-pointer group"
+                    className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0B0D14]/65 px-3 py-2.5 text-left hover:border-[#E11D48]/60 hover:bg-white/[0.04] transition cursor-pointer group"
                   >
                     <div className="flex items-center gap-2.5">
                       {DOMAIN_ICONS[dom.id]}
                       <div>
-                        <div className="text-xs font-semibold text-white">
+                        <div className="text-xs font-semibold text-[#F4F4F0]">
                           {dom.name}
                         </div>
-                        <div className="text-[10px] text-slate-400 line-clamp-1">
-                          {dom.leadTitle}
+                        <div className="text-[10px] text-[#F4F4F0]/50 line-clamp-1">
+                          {dom.tagline}
                         </div>
                       </div>
                     </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-white group-hover:translate-x-0.5 transition" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#F4F4F0]/40 group-hover:text-[#E11D48] transition" />
                   </button>
                 ))}
               </div>
@@ -250,55 +251,51 @@ export function HudOverlay({
           </div>
         )}
 
-        {/* ACT 2: EVENTS PLAZA (CODING DOJO LEFT & GARUDA EAGLE RIGHT) */}
+        {/* ACT 2: EVENTS SANCTUARY PLAZA */}
         {activeView === 'journey' && act === 'events' && (
           <div className="flex w-full flex-col justify-between h-full">
-            <div className="pointer-events-auto mx-auto mt-1 rounded-full border border-white/15 bg-slate-950/70 px-4 py-1.5 backdrop-blur-xl text-center">
-              <span className="font-mono-code text-[11px] tracking-widest text-amber-300">
-                EVENTS SANCTUARY // CLICK THE DOJO (LEFT) OR EAGLE (RIGHT) TO ENTER
+            <div className="pointer-events-auto mx-auto mt-1 rounded-full border border-white/15 bg-[#06070B]/80 px-4 py-1.5 backdrop-blur-xl text-center">
+              <span className="font-mono-code text-[11px] tracking-[0.18em] text-[#FDE68A]">
+                02 — EVENTS SANCTUARY · CLICK CODING DOJO (LEFT) OR GARUDA EAGLE (RIGHT)
               </span>
             </div>
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-4 pb-2">
               <SpotlightCard
-                spotlightColor="rgba(249, 115, 22, 0.24)"
+                spotlightColor="rgba(225, 29, 72, 0.2)"
                 onClick={() => onSelectView('coding-dojo')}
-                className="pointer-events-auto max-w-xs p-4 cursor-pointer hover:border-orange-400/40"
+                className="pointer-events-auto max-w-xs p-4 cursor-pointer hover:border-[#E11D48]/60"
               >
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 font-mono-code text-[10px] text-orange-400">
-                    <Swords className="w-3.5 h-3.5" /> LEFT WING LANDMARK
+                <div className="flex items-center justify-between font-mono-code text-[10px]">
+                  <span className="inline-flex items-center gap-1.5 text-[#E11D48]">
+                    <Swords className="w-3.5 h-3.5" /> LEFT PAVILION
                   </span>
-                  <span className="rounded-full bg-orange-500/15 px-2 py-0.5 text-[10px] text-orange-300">
-                    Step Inside
-                  </span>
+                  <span className="text-[#FDE68A]">STEP INSIDE →</span>
                 </div>
-                <h3 className="mt-1.5 font-display text-lg font-bold text-white">
+                <h3 className="mt-1.5 font-display text-lg font-bold text-[#F4F4F0] uppercase">
                   The Coding Dojo
                 </h3>
-                <p className="mt-1 text-xs text-slate-300">
-                  Enter through the sliding shoji doors for live 1v1 algorithmic katas & belt duels.
+                <p className="mt-1 text-xs text-[#F4F4F0]/70">
+                  Slide open the shoji doors and enter the arena for live 1v1 algorithmic katas.
                 </p>
               </SpotlightCard>
 
               <SpotlightCard
-                spotlightColor="rgba(245, 158, 11, 0.25)"
+                spotlightColor="rgba(253, 230, 138, 0.2)"
                 onClick={() => onSelectView('garuda')}
-                className="pointer-events-auto max-w-xs p-4 cursor-pointer hover:border-amber-400/40 sm:text-right"
+                className="pointer-events-auto max-w-xs p-4 cursor-pointer hover:border-[#FDE68A]/60 sm:text-right"
               >
-                <div className="flex items-center justify-between sm:flex-row-reverse">
-                  <span className="inline-flex items-center gap-1.5 font-mono-code text-[10px] text-amber-400">
-                    <Feather className="w-3.5 h-3.5" /> RIGHT WING LANDMARK
+                <div className="flex items-center justify-between sm:flex-row-reverse font-mono-code text-[10px]">
+                  <span className="inline-flex items-center gap-1.5 text-[#FDE68A]">
+                    <Feather className="w-3.5 h-3.5" /> RIGHT MONUMENT
                   </span>
-                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-300">
-                    Inspect Eagle
-                  </span>
+                  <span className="text-[#E11D48]">APPROACH EAGLE →</span>
                 </div>
-                <h3 className="mt-1.5 font-display text-lg font-bold text-white">
+                <h3 className="mt-1.5 font-display text-lg font-bold text-[#F4F4F0] uppercase">
                   Garuda Flagship
                 </h3>
-                <p className="mt-1 text-xs text-slate-300">
-                  Approach the perched Eagle monument for PWIOI’s 36-hour summit & national hackathon.
+                <p className="mt-1 text-xs text-[#F4F4F0]/70">
+                  Approach the perched Eagle shrine for PWIOI’s 36-hour hackathon & summit.
                 </p>
               </SpotlightCard>
             </div>
@@ -308,42 +305,37 @@ export function HudOverlay({
         {/* FOCUSED DOMAIN DOSSIER */}
         {activeDomain && (
           <div className="flex w-full justify-end">
-            <SpotlightCard
-              spotlightColor={`${activeDomain.accentHex}33`}
-              className="pointer-events-auto w-full max-w-md p-6 custom-scroll max-h-[76vh] overflow-y-auto"
-            >
+            <SpotlightCard className="pointer-events-auto w-full max-w-md p-6 custom-scroll max-h-[76vh] overflow-y-auto">
               <button
                 onClick={() => onSelectView('journey')}
-                className="mb-4 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10 cursor-pointer"
+                className="mb-4 inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/5 px-3 py-1.5 font-mono-code text-[11px] text-[#F4F4F0] hover:border-[#E11D48] cursor-pointer"
               >
-                <ArrowLeft className="w-3.5 h-3.5" /> Back to Nexus (Esc)
+                <ArrowLeft className="w-3.5 h-3.5" /> BACK TO COURTYARD (ESC)
               </button>
 
-              <div
-                className="font-mono-code text-[11px] tracking-widest"
-                style={{ color: activeDomain.accentHex }}
-              >
-                {activeDomain.badgeText}
+              <div className="inline-flex items-center gap-2 font-mono-code text-[11px] tracking-[0.18em] text-[#FDE68A]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48]" />
+                DOMAIN {activeDomain.code}
               </div>
-              <h2 className="mt-1.5 font-display text-2xl font-bold text-white">
-                <DecryptedText text={activeDomain.name} />
+              <h2 className="mt-1.5 font-display text-2xl font-bold text-[#F4F4F0] uppercase">
+                {activeDomain.name}
               </h2>
-              <p className="mt-1 text-xs font-medium text-slate-300">
+              <p className="mt-1 text-xs font-medium text-[#FDE68A]/90">
                 {activeDomain.tagline}
               </p>
-              <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+              <p className="mt-3 text-sm text-[#F4F4F0]/75 leading-relaxed font-light">
                 {activeDomain.description}
               </p>
 
               <div className="mt-4">
-                <div className="text-[11px] font-mono-code text-slate-400 mb-2">
-                  CORE STACK & TOOLING
+                <div className="font-mono-code text-[10px] tracking-[0.16em] text-[#F4F4F0]/50 mb-2">
+                  CORE STACK
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                   {activeDomain.stack.map((tech) => (
                     <span
                       key={tech}
-                      className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-200"
+                      className="rounded border border-white/12 bg-[#0B0D14] px-2.5 py-1 font-mono-code text-[11px] text-[#F4F4F0]/85"
                     >
                       {tech}
                     </span>
@@ -351,32 +343,32 @@ export function HudOverlay({
                 </div>
               </div>
 
-              <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.04] p-3.5 space-y-2">
-                <div className="text-xs text-slate-300">
-                  <span className="font-semibold text-white">Weekly Ritual:</span>{' '}
-                  {activeDomain.weeklyRitual}
+              <div className="mt-4 rounded-lg border border-white/10 bg-[#0B0D14]/80 p-3.5 space-y-2 text-xs text-[#F4F4F0]/75">
+                <div>
+                  <span className="font-semibold text-[#F4F4F0]">Weekly Ritual:</span>{' '}
+                  {activeDomain.ritual}
                 </div>
-                <div className="text-xs text-slate-300">
-                  <span className="font-semibold text-white">Output:</span>{' '}
-                  {activeDomain.projectsCount}
+                <div>
+                  <span className="font-semibold text-[#F4F4F0]">Track Output:</span>{' '}
+                  {activeDomain.output}
                 </div>
               </div>
 
               <div className="mt-5 flex items-center gap-2.5">
-                <MagnetButton
+                <button
                   onClick={() => openRegistration(`Apply to ${activeDomain.name}`)}
-                  className="flex-1 rounded-xl bg-white text-slate-950 py-2.5 text-xs font-bold hover:bg-sky-100"
+                  className="flex-1 rounded bg-[#E11D48] py-2.5 font-mono-code text-[11px] font-semibold tracking-[0.16em] text-white hover:bg-[#F04E5E] cursor-pointer"
                 >
-                  Join {activeDomain.shortName}
-                </MagnetButton>
+                  JOIN {activeDomain.shortName}
+                </button>
                 <button
                   onClick={() => {
                     onSelectView('journey');
                     onJumpToScroll(0.95);
                   }}
-                  className="rounded-xl border border-white/15 bg-white/5 px-3.5 py-2.5 text-xs text-slate-200 hover:bg-white/10 cursor-pointer"
+                  className="rounded border border-white/15 bg-white/5 px-3.5 py-2.5 font-mono-code text-[11px] text-[#F4F4F0] hover:border-[#FDE68A] cursor-pointer"
                 >
-                  Events →
+                  EVENTS →
                 </button>
               </div>
             </SpotlightCard>
@@ -390,16 +382,13 @@ export function HudOverlay({
               activeEvent.id === 'coding-dojo' ? 'justify-end' : 'justify-start'
             }`}
           >
-            <SpotlightCard
-              spotlightColor={`${activeEvent.accentHex}38`}
-              className="pointer-events-auto w-full max-w-md p-5 sm:p-6 custom-scroll max-h-[76vh] overflow-y-auto"
-            >
+            <SpotlightCard className="pointer-events-auto w-full max-w-md p-5 sm:p-6 custom-scroll max-h-[76vh] overflow-y-auto">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <button
                   onClick={() => onSelectView('journey')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-slate-200 hover:bg-white/10 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded border border-white/15 bg-white/5 px-3 py-1.5 font-mono-code text-[11px] text-[#F4F4F0] hover:border-[#E11D48] cursor-pointer"
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" /> Exit to Plaza (Esc)
+                  <ArrowLeft className="w-3.5 h-3.5" /> EXIT TO PLAZA
                 </button>
                 <button
                   onClick={() =>
@@ -407,159 +396,140 @@ export function HudOverlay({
                       (activeEvent.id === 'coding-dojo' ? 'garuda' : 'coding-dojo') as EventId
                     )
                   }
-                  className="text-xs font-medium text-amber-300 hover:text-amber-200 cursor-pointer"
+                  className="font-mono-code text-[11px] text-[#FDE68A] hover:underline cursor-pointer"
                 >
-                  Switch to {activeEvent.id === 'coding-dojo' ? 'Garuda →' : 'Coding Dojo →'}
+                  {activeEvent.id === 'coding-dojo' ? 'GARUDA →' : 'CODING DOJO →'}
                 </button>
               </div>
 
-              <div
-                className="font-mono-code text-[11px] tracking-widest"
-                style={{ color: activeEvent.accentHex }}
-              >
-                {activeEvent.kanjiOrSub}
+              <div className="inline-flex items-center gap-2 font-mono-code text-[11px] tracking-[0.16em] text-[#FDE68A]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#E11D48]" />
+                {activeEvent.eyebrow}
               </div>
-              <h2 className="mt-1 font-display text-2xl font-bold text-white">
-                <DecryptedText text={activeEvent.name} />
+              <h2 className="mt-1.5 font-display text-2xl font-bold text-[#F4F4F0] uppercase">
+                {activeEvent.name}
               </h2>
-              <p className="mt-1 text-xs font-medium text-slate-300">
+              <p className="mt-1 text-xs font-medium text-[#F4F4F0]/85">
                 {activeEvent.tagline}
               </p>
-              <p className="mt-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <p className="mt-3 text-xs sm:text-sm text-[#F4F4F0]/72 leading-relaxed font-light">
                 {activeEvent.description}
               </p>
 
-              <div className="mt-4 grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-xs">
+              <div className="mt-4 grid grid-cols-1 gap-1.5 rounded-lg border border-white/10 bg-[#0B0D14]/80 p-3 text-xs">
                 <div>
-                  <span className="text-slate-400">Schedule:</span>{' '}
-                  <span className="text-white font-medium">{activeEvent.schedule}</span>
+                  <span className="text-[#F4F4F0]/50">Schedule:</span>{' '}
+                  <span className="text-[#F4F4F0] font-medium">{activeEvent.schedule}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400">Format:</span>{' '}
-                  <span className="text-white font-medium">{activeEvent.format}</span>
+                  <span className="text-[#F4F4F0]/50">Format:</span>{' '}
+                  <span className="text-[#F4F4F0] font-medium">{activeEvent.format}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400">Bounty / Perks:</span>{' '}
-                  <span className="text-amber-300 font-semibold">
-                    {activeEvent.prizeOrPerks}
-                  </span>
+                  <span className="text-[#F4F4F0]/50">Bounty / Perks:</span>{' '}
+                  <span className="text-[#FDE68A] font-semibold">{activeEvent.perks}</span>
                 </div>
               </div>
 
               <div className="mt-4 space-y-2">
-                <div className="font-mono-code text-[10px] tracking-wider text-slate-400">
+                <div className="font-mono-code text-[10px] tracking-[0.16em] text-[#F4F4F0]/50">
                   {activeEvent.id === 'coding-dojo' ? 'BELT PROGRESSION' : 'HACKATHON TRACKS'}
                 </div>
-                {activeEvent.tracksOrBelts.map((item) => (
+                {activeEvent.tracks.map((item) => (
                   <div
                     key={item.label}
-                    className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2"
+                    className="rounded-lg border border-white/10 bg-[#0B0D14]/70 px-3 py-2"
                   >
-                    <div className="text-xs font-semibold text-white">{item.label}</div>
-                    <div className="text-[11px] text-slate-400">{item.meta}</div>
+                    <div className="text-xs font-semibold text-[#F4F4F0]">{item.label}</div>
+                    <div className="text-[11px] text-[#F4F4F0]/60">{item.meta}</div>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-4 space-y-2">
-                <div className="font-mono-code text-[10px] tracking-wider text-slate-400">
-                  ARENA HIGHLIGHTS
-                </div>
-                {activeEvent.highlights.map((h) => (
-                  <div key={h.title} className="text-xs text-slate-300">
-                    <span className="font-semibold text-white">• {h.title}:</span>{' '}
-                    {h.detail}
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-5">
-                <MagnetButton
-                  onClick={() => openRegistration(activeEvent.ctaLabel)}
-                  className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-2.5 text-xs font-bold text-slate-950 shadow-[0_0_24px_rgba(245,158,11,0.35)] hover:brightness-110"
-                >
-                  {activeEvent.ctaLabel}
-                </MagnetButton>
-              </div>
+              <button
+                onClick={() => openRegistration(activeEvent.ctaLabel)}
+                className="mt-5 w-full rounded bg-[#E11D48] py-2.5 font-mono-code text-[11px] font-semibold tracking-[0.18em] text-white hover:bg-[#F04E5E] cursor-pointer"
+              >
+                {activeEvent.ctaLabel.toUpperCase()}
+              </button>
             </SpotlightCard>
           </div>
         )}
       </main>
 
-      {/* ==================== BOTTOM SCROLL-DEPTH HUD SCRUBBER ==================== */}
-      <footer className="pointer-events-auto mx-auto flex w-full max-w-3xl items-center gap-4 rounded-2xl border border-white/10 bg-slate-950/65 px-4 py-2.5 backdrop-blur-xl">
-        <div className="flex items-center gap-2 text-xs text-slate-300 shrink-0">
-          <Compass className="w-4 h-4 text-sky-400" />
-          <span className="font-mono-code text-[11px]">
-            {activeView === 'journey'
-              ? act === 'gateway'
-                ? 'SCROLL TO ZOOM IN'
-                : act === 'domains'
-                  ? 'ACT II • DOMAINS'
-                  : 'ACT III • EVENTS'
-              : activeView.toUpperCase()}
-          </span>
-        </div>
+      {/* ==================== BOTTOM CHAPTER SCRUBBER ==================== */}
+      <footer className="pointer-events-auto mx-auto flex w-full max-w-2xl items-center gap-4 rounded-xl border border-white/10 bg-[#06070B]/80 px-4 py-2 backdrop-blur-xl">
+        <span className="font-mono-code text-[11px] tracking-[0.16em] text-[#F4F4F0]/75 shrink-0">
+          {activeView === 'journey'
+            ? act === 'gateway'
+              ? 'SCROLL TO ENTER'
+              : act === 'domains'
+                ? '01 · DOMAINS'
+                : '02 · SANCTUARY'
+            : activeView.toUpperCase()}
+        </span>
 
-        {/* Interactive Depth Scrubber */}
-        <div className="relative flex-1 flex items-center">
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={Math.round(scrollProgress * 100)}
-            onChange={(e) => {
-              onSelectView('journey');
-              onJumpToScroll(Number(e.target.value) / 100);
-            }}
-            aria-label="3D Depth Navigation"
-            className="w-full accent-sky-400 cursor-pointer h-1.5 rounded-full bg-white/15"
-          />
-        </div>
+        <input
+          ref={scrubberInputRef}
+          type="range"
+          min={0}
+          max={100}
+          defaultValue={0}
+          onChange={(e) => {
+            onSelectView('journey');
+            onJumpToScroll(Number(e.target.value) / 100);
+          }}
+          aria-label="3D Depth Navigation"
+          className="w-full accent-[#E11D48] cursor-pointer h-1.5 rounded-full bg-white/15"
+        />
 
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="font-mono-code text-[11px] text-sky-300 w-10 text-right">
-            {Math.round(scrollProgress * 100)}%
-          </span>
-          {activeView === 'journey' && scrollProgress < 0.92 && (
-            <button
-              onClick={() => onJumpToScroll(Math.min(1, scrollProgress + 0.35))}
-              title="Zoom deeper"
-              className="rounded-lg border border-white/10 bg-white/5 p-1 text-slate-300 hover:text-white hover:bg-white/10 cursor-pointer"
-            >
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
+        <span
+          ref={scrubberPctRef}
+          className="font-mono-code text-[11px] text-[#FDE68A] w-9 text-right shrink-0"
+        >
+          0%
+        </span>
+
+        {activeView === 'journey' && act !== 'events' && (
+          <button
+            onClick={() => onJumpToScroll(act === 'gateway' ? 0.42 : 0.95)}
+            title="Move deeper"
+            className="rounded border border-white/15 bg-white/5 p-1 text-[#F4F4F0]/80 hover:border-[#E11D48] cursor-pointer"
+          >
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+        )}
       </footer>
 
       {/* ==================== REGISTRATION MODAL ==================== */}
       {modalTitle && (
-        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+        <div className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
           <SpotlightCard className="w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="font-display text-lg font-bold text-white">{modalTitle}</h3>
+              <h3 className="font-display text-lg font-bold text-[#F4F4F0] uppercase">
+                {modalTitle}
+              </h3>
               <button
                 onClick={() => setModalTitle(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white cursor-pointer"
+                className="rounded p-1 text-[#F4F4F0]/60 hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {submitted ? (
-              <div className="rounded-xl border border-emerald-400/30 bg-emerald-500/10 p-4 text-center">
-                <div className="font-display text-base font-bold text-emerald-300">
-                  Transmission Logged!
+              <div className="rounded-lg border border-[#FDE68A]/30 bg-[#0B0D14] p-4 text-center">
+                <div className="font-mono-code text-xs font-bold text-[#FDE68A]">
+                  ✓ TRANSMISSION RECEIVED
                 </div>
-                <p className="mt-1 text-xs text-slate-300">
-                  We have recorded your PWIOI Tech Club interest. Check your campus email for orientation & arena invites.
+                <p className="mt-2 text-xs text-[#F4F4F0]/75">
+                  Your pass is reserved. Watch your PWIOI inbox for your Discord invite and session schedule.
                 </p>
                 <button
                   onClick={() => setModalTitle(null)}
-                  className="mt-4 rounded-xl bg-white px-4 py-2 text-xs font-bold text-slate-950 cursor-pointer"
+                  className="mt-4 rounded bg-[#E11D48] px-4 py-2 font-mono-code text-[11px] font-semibold text-white cursor-pointer"
                 >
-                  Return to 3D Nexus
+                  RETURN TO SITE
                 </button>
               </div>
             ) : (
@@ -571,26 +541,32 @@ export function HudOverlay({
                 className="space-y-3"
               >
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Full Name</label>
+                  <label className="block font-mono-code text-[10px] tracking-wider text-[#F4F4F0]/60 mb-1">
+                    FULL NAME
+                  </label>
                   <input
                     required
                     type="text"
-                    placeholder="e.g. Aarav Sharma"
-                    className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white outline-none focus:border-sky-400"
+                    placeholder="Aarav Sharma"
+                    className="w-full rounded border border-white/15 bg-[#06070B] px-3 py-2 text-xs text-[#F4F4F0] outline-none focus:border-[#E11D48]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">PWIOI Email / Roll ID</label>
+                  <label className="block font-mono-code text-[10px] tracking-wider text-[#F4F4F0]/60 mb-1">
+                    PW IOI EMAIL
+                  </label>
                   <input
                     required
                     type="email"
                     placeholder="name@pwioi.com"
-                    className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs text-white outline-none focus:border-sky-400"
+                    className="w-full rounded border border-white/15 bg-[#06070B] px-3 py-2 text-xs text-[#F4F4F0] outline-none focus:border-[#E11D48]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-400 mb-1">Primary Guild</label>
-                  <select className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-sky-400">
+                  <label className="block font-mono-code text-[10px] tracking-wider text-[#F4F4F0]/60 mb-1">
+                    PRIMARY DOMAIN
+                  </label>
+                  <select className="w-full rounded border border-white/15 bg-[#06070B] px-3 py-2 text-xs text-[#F4F4F0] outline-none focus:border-[#E11D48]">
                     {DOMAINS.map((d) => (
                       <option key={d.id} value={d.id}>
                         {d.name}
@@ -600,9 +576,9 @@ export function HudOverlay({
                 </div>
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 py-2.5 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
+                  className="w-full rounded bg-[#E11D48] py-2.5 font-mono-code text-[11px] font-semibold tracking-[0.16em] text-white hover:bg-[#F04E5E] cursor-pointer"
                 >
-                  Confirm Registration
+                  SUBMIT APPLICATION ↗
                 </button>
               </form>
             )}

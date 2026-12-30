@@ -6,48 +6,28 @@ import { SceneEnvironment } from './three/SceneEnvironment';
 import { GatewayAndNexus } from './three/GatewayAndNexus';
 import { CodingDojo } from './three/CodingDojo';
 import { GarudaEagle } from './three/GarudaEagle';
-import { CameraRig } from './three/CameraRig';
+import { CameraRig, StoryAct } from './three/CameraRig';
 import { HudOverlay } from './components/HudOverlay';
 
 export function App() {
   const targetScrollRef = useRef(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [activeView, setActiveView] = useState<ActiveView>('journey');
+  const currentActRef = useRef<StoryAct>('gateway');
+  const scrubberInputRef = useRef<HTMLInputElement | null>(null);
+  const scrubberPctRef = useRef<HTMLSpanElement | null>(null);
   const touchYRef = useRef<number | null>(null);
 
-  // Smoothly damp targetScrollRef -> React scrollProgress so wheel/trackpad zooms silkily
-  useEffect(() => {
-    let rafId = 0;
-    let current = 0;
+  const [act, setAct] = useState<StoryAct>('gateway');
+  const [activeView, setActiveView] = useState<ActiveView>('journey');
 
-    const tick = () => {
-      const target = targetScrollRef.current;
-      const next = current + (target - current) * 0.1;
-      if (Math.abs(next - current) > 0.0002) {
-        current = next;
-        setScrollProgress(current);
-      }
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, []);
-
-  // Capture wheel, touch, and keyboard input to drive Z-depth zoom instead of page scroll
   useEffect(() => {
     const onWheel = (e: WheelEvent) => {
-      // Allow scrolling inside modal or dossier overlays if cursor is over them
       const targetEl = e.target as HTMLElement | null;
       if (targetEl?.closest('.custom-scroll')) return;
 
       e.preventDefault();
-      if (activeView !== 'journey') {
-        setActiveView('journey');
-      }
-      const delta = e.deltaY * 0.00075;
+      setActiveView((prev) => (prev !== 'journey' ? 'journey' : prev));
       targetScrollRef.current = THREE.MathUtils.clamp(
-        targetScrollRef.current + delta,
+        targetScrollRef.current + e.deltaY * 0.0008,
         0,
         1
       );
@@ -66,11 +46,9 @@ export function App() {
       const dy = touchYRef.current - currentY;
       touchYRef.current = currentY;
 
-      if (activeView !== 'journey') {
-        setActiveView('journey');
-      }
+      setActiveView((prev) => (prev !== 'journey' ? 'journey' : prev));
       targetScrollRef.current = THREE.MathUtils.clamp(
-        targetScrollRef.current + dy * 0.0022,
+        targetScrollRef.current + dy * 0.0024,
         0,
         1
       );
@@ -84,7 +62,7 @@ export function App() {
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
         setActiveView('journey');
         targetScrollRef.current = THREE.MathUtils.clamp(
-          targetScrollRef.current + 0.14,
+          targetScrollRef.current + 0.16,
           0,
           1
         );
@@ -92,7 +70,7 @@ export function App() {
       if (e.key === 'ArrowUp' || e.key === 'PageUp') {
         setActiveView('journey');
         targetScrollRef.current = THREE.MathUtils.clamp(
-          targetScrollRef.current - 0.14,
+          targetScrollRef.current - 0.16,
           0,
           1
         );
@@ -110,7 +88,7 @@ export function App() {
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [activeView]);
+  }, []);
 
   const handleJumpToScroll = (p: number) => {
     targetScrollRef.current = THREE.MathUtils.clamp(p, 0, 1);
@@ -139,16 +117,16 @@ export function App() {
       : null;
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#040711]">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#06070B]">
       <Canvas
         shadows="soft"
-        dpr={[1, 2]}
-        camera={{ fov: 46, near: 0.1, far: 160, position: [0, 3.4, 29] }}
+        dpr={[1, 1.5]}
+        camera={{ fov: 46, near: 0.1, far: 140, position: [0, 3.1, 27.5] }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.15,
+          toneMappingExposure: 1.1,
         }}
         onPointerMissed={() => {
           if (activeView !== 'journey') setActiveView('journey');
@@ -156,7 +134,14 @@ export function App() {
       >
         <Suspense fallback={null}>
           <SceneEnvironment />
-          <CameraRig scrollProgress={scrollProgress} activeView={activeView} />
+          <CameraRig
+            targetScrollRef={targetScrollRef}
+            activeView={activeView}
+            currentActRef={currentActRef}
+            onActChange={setAct}
+            scrubberInputRef={scrubberInputRef}
+            scrubberPctRef={scrubberPctRef}
+          />
 
           <GatewayAndNexus
             selectedDomain={selectedDomain}
@@ -176,8 +161,10 @@ export function App() {
       </Canvas>
 
       <HudOverlay
-        scrollProgress={scrollProgress}
+        act={act}
         activeView={activeView}
+        scrubberInputRef={scrubberInputRef}
+        scrubberPctRef={scrubberPctRef}
         onJumpToScroll={handleJumpToScroll}
         onSelectView={handleSelectView}
       />

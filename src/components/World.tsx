@@ -17,11 +17,25 @@ interface WorldProps {
   walker: RefObject<Walk | null>;
   beacon: RefObject<HTMLButtonElement | null>;
   onDomain: (index: number) => void;
+  onProject: (text: string) => void;
+  onDesk: (id: number) => void;
+  onEditor: (id: number) => void;
   onNearby: (index: number) => void;
-  notify: (index: number, free: boolean) => void;
+  notify: (index: number, free: boolean, floor?: number) => void;
 }
 
-export function World({ request, paused, beacon, notify, walker, onNearby, onDomain }: WorldProps) {
+export function World({
+  request,
+  paused,
+  beacon,
+  notify,
+  walker,
+  onNearby,
+  onDesk,
+  onEditor,
+  onDomain,
+  onProject,
+}: WorldProps) {
   const mount = useRef<HTMLDivElement>(null);
 
   const initial = useRef(request);
@@ -94,8 +108,13 @@ export function World({ request, paused, beacon, notify, walker, onNearby, onDom
         cx = 0,
         cy = 0;
       function keydown(e: KeyboardEvent) {
-        if (frozen.current || e.metaKey || e.ctrlKey || e.altKey) return;
+        if (frozen.current || walk.atDesk || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === 'KeyR' && !e.repeat) {
+          if (walk.stationAt() >= 0) {
+            walk.sit();
+            return;
+          }
+          walk.switchDemo();
           const id = walk.nearbyDomain();
           if (id >= 0) onDomain(id);
           return;
@@ -123,11 +142,11 @@ export function World({ request, paused, beacon, notify, walker, onNearby, onDom
         walk.keys.delete(e.code);
       }
       function wheel(e: WheelEvent) {
-        if (frozen.current || e.ctrlKey || e.metaKey) return;
+        if (frozen.current || walk.atDesk || e.ctrlKey || e.metaKey) return;
         walk.wheel(e.deltaY * (e.deltaMode ? 32 : 1));
       }
       function down(e: PointerEvent) {
-        if (frozen.current || e.button !== 0) return;
+        if (frozen.current || walk.atDesk || e.button !== 0) return;
         if (stick.contains(e.target as Node)) {
           joy = e.pointerId;
           const rect = stick.getBoundingClientRect();
@@ -144,7 +163,7 @@ export function World({ request, paused, beacon, notify, walker, onNearby, onDom
         host.setPointerCapture(e.pointerId);
       }
       function move(e: PointerEvent) {
-        if (frozen.current) return;
+        if (frozen.current || walk.atDesk) return;
         if (e.pointerId === joy) {
           walk.stick
             .set(e.clientX - cx, e.clientY - cy)
@@ -182,12 +201,18 @@ export function World({ request, paused, beacon, notify, walker, onNearby, onDom
       host.addEventListener(
         'pointerup',
         (e) => {
-          if (frozen.current || drag !== e.pointerId || dragged > 5) return;
+          if (frozen.current || walk.atDesk || drag !== e.pointerId || dragged > 5) return;
           const rect = host.getBoundingClientRect();
-          const id = walk.pickDomain(
+          const pointer = new T.Vector2(
             ((e.clientX - rect.left) / rect.width) * 2 - 1,
             1 - ((e.clientY - rect.top) / rect.height) * 2,
           );
+          const station = walk.stationAt(pointer);
+          if (station >= 0) {
+            walk.sit(station);
+            return;
+          }
+          const id = walk.pickDomain(pointer.x, pointer.y);
           if (id >= 0) onDomain(id);
         },
         opts,
@@ -196,6 +221,9 @@ export function World({ request, paused, beacon, notify, walker, onNearby, onDom
       document.addEventListener('visibilitychange', stop, opts);
       let then = performance.now(),
         frame = 0,
+        project = '',
+        desk = -1,
+        editor = -1,
         nearby = -1,
         hasFrame = false;
       function render(now: number) {
@@ -206,6 +234,20 @@ export function World({ request, paused, beacon, notify, walker, onNearby, onDom
 
         walk.reduced = motion.matches;
         walk.tick(dt);
+        const nextDesk = walk.stationAt();
+        if (desk !== nextDesk) {
+          desk = nextDesk;
+          onDesk(desk);
+        }
+        if (editor !== walk.editorStation) {
+          editor = walk.editorStation;
+          onEditor(editor);
+        }
+        const hint = walk.projectorHint();
+        if (hint !== project) {
+          project = hint;
+          onProject(hint);
+        }
         const next = walk.nearbyDomain();
         if (next !== nearby) {
           nearby = next;
@@ -260,7 +302,7 @@ export function World({ request, paused, beacon, notify, walker, onNearby, onDom
       cancelAnimationFrame(startFrame);
       dispose?.();
     };
-  }, [beacon, notify, walker, onNearby, onDomain]);
+  }, [beacon, notify, walker, onNearby, onDomain, onProject, onDesk, onEditor]);
   return (
     <div className="world" ref={mount}>
       <canvas aria-label="Walkable sanctuary" />

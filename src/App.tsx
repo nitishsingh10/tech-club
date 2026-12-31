@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { clubIndex, rooms } from './three/floors';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -18,6 +19,7 @@ import { PanelContent } from './components/PanelContent';
 import { CLUB_INFO, DOMAINS, EVENTS, type DomainInfo } from './data/clubData';
 import { places, type Panel } from './data/world';
 
+const DojoSession = lazy(() => import('./dojo/DojoSession'));
 function locationIndex() {
   return Math.max(
     0,
@@ -80,6 +82,13 @@ export function App() {
   const [index, setIndex] = useState(locationIndex);
   const [panel, setPanel] = useState<Panel>(null);
   const [domain, setDomain] = useState<DomainInfo>();
+  const [desk, setDesk] = useState(-1);
+  const [editor, setEditor] = useState(-1);
+  function stand() {
+    walker.current?.stand();
+    setEditor(-1);
+  }
+  const [project, setProject] = useState('');
   const [nearby, setNearby] = useState(-1);
   const openDomain = useCallback((id: number) => {
     setDomain(DOMAINS[id]);
@@ -91,20 +100,28 @@ export function App() {
   const eventsNav = useRef<HTMLDivElement>(null);
   const place = places[index];
   const event = index === 3 ? EVENTS['coding-dojo'] : index === 4 ? EVENTS.garuda : undefined;
-  const [walking, setWalking] = useState(false);
+  const [walking, setWalking] = useState(index === clubIndex);
+  const [floor, setFloor] = useState(0);
+  const inClub = index === clubIndex;
+  const info = useCallback(() => {
+    if (walker.current?.inClub()) setPanel('room');
+    else walker.current?.toggleInfo();
+  }, []);
   const [request, setRequest] = useState<{ to: number; free?: boolean }>({ to: index });
   const walker = useRef<Walk | null>(null);
   const beacon = useRef<HTMLButtonElement>(null);
-  const notify = useCallback((to: number, free: boolean) => {
+  const notify = useCallback((to: number, free: boolean, level = 0) => {
+    setFloor(level);
     setWalking(free);
     setIndex(to);
     setDomain(undefined);
     if (locationIndex() !== to) history.replaceState(null, '', '#' + places[to].id);
   }, []);
-  const last = index === places.length - 1;
+  const last = index === 4;
   const travel = useCallback((to: number) => {
     if (!places[to]) return;
     setEventsOpen(false);
+    setEditor(-1);
     setPanel(null);
     if (locationIndex() !== to) history.pushState(null, '', '#' + places[to].id);
     setRequest({ to });
@@ -121,12 +138,16 @@ export function App() {
       if (!eventsNav.current?.contains(e.target as Node)) setEventsOpen(false);
     }
     function onKey(e: KeyboardEvent) {
+      if (walker.current?.atDesk) {
+        if (e.key === 'Escape' && !document.querySelector('dialog[open]')) stand();
+        return;
+      }
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
       if (e.key === 'Escape') setEventsOpen(false);
       if (e.code === 'KeyM') setPanel('map');
       if (e.code === 'KeyE') setPanel('quest');
       if (e.key === '?') setPanel('controls');
-      if (e.code === 'KeyF') walker.current?.toggleInfo();
+      if (e.code === 'KeyF') info();
     }
     window.addEventListener('hashchange', onHash);
     document.addEventListener('fullscreenchange', onFull);
@@ -140,7 +161,7 @@ export function App() {
       document.removeEventListener('focusin', dismiss);
       document.removeEventListener('keydown', onKey);
     };
-  }, [travel]);
+  }, [travel, info]);
 
   function solve() {
     const updated = [...solved, index];
@@ -155,12 +176,15 @@ export function App() {
   return (
     <div className={'app ' + place.id + (walking ? ' walking' : '')}>
       <World
+        onDesk={setDesk}
+        onEditor={setEditor}
+        onProject={setProject}
         onNearby={setNearby}
         onDomain={openDomain}
         walker={walker}
         request={request}
         notify={notify}
-        paused={!!panel}
+        paused={!!panel || editor >= 0}
         beacon={beacon}
       />
       <header>
@@ -195,6 +219,9 @@ export function App() {
               </div>
             )}
           </div>
+          <button onClick={() => travel(clubIndex)} aria-current={inClub ? 'page' : undefined}>
+            Clubhouse
+          </button>
         </nav>
         <div className="header-actions">
           <button className="outline" onClick={() => setPanel('join')}>
@@ -274,6 +301,11 @@ export function App() {
               </div>
             </>
           )}
+          {inClub && (
+            <button className="primary" onClick={() => setPanel('room')}>
+              Explore clubhouse
+            </button>
+          )}
           {event && (
             <>
               <h1>
@@ -282,7 +314,7 @@ export function App() {
               </h1>
               <p>
                 {index === 3
-                  ? 'Face a new coding opponent every Saturday. Solve timed challenges, review your code with mentors, and earn your next belt.'
+                  ? 'Walk up to any computer and press R to sit down. Solve coding challenges, test your code and compete on the leaderboard.'
                   : 'Team up for our annual 36-hour hackathon. Build a working prototype and demo it to the jury at the Garuda Summit.'}
               </p>
               <div className="actions">
@@ -319,20 +351,29 @@ export function App() {
           </span>
           <span aria-live="polite">
             <small>
-              Location 0{index + 1} <em>/ 05</em>
+              {inClub ? (
+                'Clubhouse  /  0' + (floor + 1) + 'F'
+              ) : (
+                <>
+                  Location 0{index + 1} <em>/ 0{places.length}</em>
+                </>
+              )}
             </small>
-            {place.name}
+            {inClub ? rooms[floor] : place.name}
           </span>
         </button>
         <button
           className="scroll"
           aria-label={walking ? 'View location info' : 'Walking controls'}
-          onClick={() => (walking ? walker.current?.toggleInfo() : setPanel('controls'))}
+          onClick={() => (walking ? info() : setPanel('controls'))}
         >
           {walking ? <Gamepad2 size={20} /> : <Mouse size={20} />}
           <span>
             {walking
-              ? 'View ' + (index === 0 ? 'home' : index === 1 ? 'club' : index === 2 ? 'domains' : 'event')
+              ? inClub
+                ? 'Room guide'
+                : 'View ' +
+                  (index === 0 ? 'home' : index === 1 ? 'club' : index === 2 ? 'domains' : 'event')
               : 'WASD to walk · Drag to look'}
           </span>
           {walking && <kbd>F</kbd>}
@@ -356,6 +397,22 @@ export function App() {
           )}
         </div>
       </footer>
+      {walking && desk >= 0 && (
+        <button className="inspect dojo-seat" onClick={() => walker.current?.sit(desk)}>
+          <kbd>R</kbd> Sit at computer 0{desk + 1} <ArrowRight size={16} />
+        </button>
+      )}
+      {editor >= 0 && (
+        <Suspense fallback={<div className="inspect">Starting editor…</div>}>
+          <DojoSession station={editor} leave={stand} />
+        </Suspense>
+      )}
+      {walking && project && (
+        <button className="inspect" onClick={() => walker.current?.switchDemo()}>
+          <kbd>R</kbd>
+          {project} <ArrowRight size={16} />
+        </button>
+      )}
       {walking && nearby >= 0 && (
         <button className="inspect" onClick={() => openDomain(nearby)}>
           <kbd>R</kbd> {DOMAINS[nearby].name} <ArrowUpRight size={16} />
@@ -364,6 +421,7 @@ export function App() {
       {panel && (
         <PanelContent
           key={panel}
+          floor={floor}
           panel={panel}
           setPanel={setPanel}
           travel={travel}

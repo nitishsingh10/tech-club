@@ -1,5 +1,7 @@
+import { dojo } from './dojo';
 import * as T from 'three';
-import { hallX, hallZ, clubZ } from './layout';
+import { clubhouse } from './clubhouse';
+import { hallX, hallZ } from './layout';
 import { garuda } from './garuda';
 import { Site, paint } from './build';
 import { lantern } from './gate';
@@ -20,7 +22,7 @@ function shoji(blue: boolean) {
   return new T.MeshBasicMaterial({ map: sheet, color: new T.Color(1.66, 1.48, 1.5) });
 }
 
-function roof(s: Site, x: number, y: number, z: number, w: number, d: number, h: number) {
+function roof(s: Site, x: number, y: number, z: number, w: number, d: number, h: number, eaves = false) {
   const trim = x < 0 ? s.indigo : s.red;
   // Hip roof with rising ridges and curved eaves. Each strip follows its slope.
   const span = (u: number, t: number) => {
@@ -34,7 +36,7 @@ function roof(s: Site, x: number, y: number, z: number, w: number, d: number, h:
   for (const side of [-1, 1])
     for (const rotate of [true, false]) {
       const point = (u: number, t: number) => {
-        const p = span(u, t);
+        const p = span(u, eaves ? t * 0.192 : t);
         return new T.Vector3(
           x + (rotate ? ((p.z * w) / d) * side : p.x),
           p.y,
@@ -69,6 +71,7 @@ function roof(s: Site, x: number, y: number, z: number, w: number, d: number, h:
         }
       }
     }
+  if (eaves) return;
   s.box(s.timber, x, y - 0.32, z, w * 0.8, 0.35, d * 0.8);
   s.box(s.tile, x, y + h, z, w * 0.09, 0.22, d * 0.09);
 }
@@ -162,56 +165,8 @@ function temple(s: Site, x: number, z: number, levels: number) {
   for (let j = 0; j < 7; j++) s.cylinder(s.iron, x, cap + j * 0.28, z, 0.43 - j * 0.04, 0.109);
 }
 
-function consoleScreens(s: Site) {
-  const screen = new T.MeshBasicMaterial({
-    map: paint(512, (c, n) => {
-      c.fillStyle = '#061320';
-      c.fillRect(0, 0, n, n);
-      c.font = 'bold 24px monospace';
-      c.fillStyle = '#7cfff7';
-      c.fillText('PW IOI  /  CODING DOJO', 24, 46);
-      c.font = '16px monospace';
-      for (let i = 0; i < 17; i++) {
-        c.fillStyle = ['#50deed', '#99b2fa', '#faa463'][i % 3];
-        c.fillText(
-          [
-            'const dojo = new Arena()',
-            '  await dojo.connect()',
-            '  const belt = await duel()',
-            '  if (belt) score++',
-            '  // review solution',
-            '  return score',
-          ][i % 6],
-          24,
-          91 + i * 23,
-        );
-      }
-    }),
-  });
-  for (const side of [-1, 1]) {
-    const x = -hallX + side * 2.96;
-    s.box(s.timber, x, 1, hallZ, 1.42, 0.15, 6.8);
-    s.block(x, hallZ, 1.5, 6.8);
-    for (let j = 0; j < 3; j++) {
-      const z = hallZ + 2 - 2 * j;
-      s.box(s.iron, x, 0.57, z, 0.12, 1.07, 0.84);
-      s.box(s.iron, x, 1.34, z, 0.07, 0.64, 0.18);
-      s.box(s.iron, x, 1.78, z, 0.106, 0.86, 1.39);
-      s.box(s.iron, x - side * 0.42, 1.1, z, 0.34, 0.05, 0.75);
-      s.add(
-        new T.PlaneGeometry(1.34, 0.8).rotateY((-side * Math.PI) / 2),
-        screen,
-        x - side * 0.061,
-        1.78,
-        z,
-      );
-      s.glow(x - side * 0.25, 1.75, z, 2, '#21c8fd', 0.18);
-    }
-  }
-}
-
 export function halls(s: Site) {
-  temple(s, 0, clubZ, 3);
+  clubhouse(s, roof, shoji(false));
   temple(s, -hallX, hallZ, 1);
   temple(s, hallX, hallZ, 1);
   for (const side of [-1, 1]) {
@@ -246,25 +201,7 @@ export function halls(s: Site) {
       s.box(blue ? s.bluePaper : s.light, x + i * 1.78, 0.128, hallZ, 0.043, 0.014, 7.68);
     }
   }
-  consoleScreens(s);
-  const gold = new T.LineBasicMaterial({ color: 0xffc267 });
-  const hologram = new T.Group();
-  for (const size of [2.2, 1.75, 0.68]) {
-    const frame = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(size, size, size)), gold);
-    hologram.add(frame);
-  }
-  hologram.position.set(0, 2.6, clubZ + 1);
-  s.scene.add(hologram);
-  s.glow(0, 2.6, clubZ + 2, 5, '#ffa12c', 0.45);
-  for (const r of [1.36, 1.51])
-    s.add(new T.TorusGeometry(r, 0.017, 6, 64).rotateX(Math.PI / 2), s.light, 0, 0.65, clubZ + 1);
-  s.cylinder(s.iron, 0, 0.33, clubZ + 1, 1.92, 0.48, 1.71, 8);
-  s.block(0, clubZ + 1, 3.28, 3.28);
-  s.updates.push((t) => {
-    hologram.rotation.set(0.46, t * 0.24, 0.58);
-    hologram.children[2].rotation.y = -t;
-    hologram.position.y = 2.65 + 0.12 * Math.sin(t * 1.6);
-  });
+  dojo(s);
   for (const side of [-1, 1]) {
     const x = -hallX + side * 1.67;
     lantern(s, x, 3.13, hallZ + 1, 0.74, true);
@@ -274,15 +211,6 @@ export function halls(s: Site) {
       s.box(s.timber, -hallX, 4.26, hallZ + 3 - i * 1.7, 9.96, 0.26, 0.26);
       for (const dir of [-1, 1])
         s.box(s.brass, -hallX + dir * 4.44, 4.24, hallZ + 3 - i * 1.7, 0.36, 0.32, 0.32);
-    }
-  }
-  for (const side of [-1, 1]) {
-    lantern(s, side * 3.9, 3.16, clubZ - 0.5, 0.8);
-    s.cylinder(s.iron, side * 3.9, 4.14, clubZ - 0.5, 0.021, 1.38);
-    s.box(s.red, side * 3.85, 4.37, clubZ, 0.18, 0.27, 10);
-    for (let i = 0; i < 7; i++) {
-      if (side === 1) s.box(s.timber, 0, 4.48, clubZ + 5 - i * 1.5, 12.91, 0.26, 0.22);
-      s.box(s.brass, side * 3.85, 4.36, clubZ + 5 - i * 1.5, 0.23, 0.31, 0.24);
     }
   }
   const x = hallX,

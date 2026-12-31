@@ -1,9 +1,11 @@
+import { rooms } from '../three/floors';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Diamond, Download, X } from 'lucide-react';
-import { DOMAINS, type DomainInfo, type EventInfo } from '../data/clubData';
+import { CLUB_INFO, DOMAINS, type DomainInfo, type EventInfo } from '../data/clubData';
 import { places, type Panel } from '../data/world';
 
 interface Props {
+  floor: number;
   panel: NonNullable<Panel>;
   setPanel: (id: Panel) => void;
   travel: (index: number) => void;
@@ -98,7 +100,17 @@ function Join({ domain, event }: Pick<Props, 'domain' | 'event'>) {
   );
 }
 
-export function PanelContent({ panel, setPanel, index, travel, solved, solve, domain, event }: Props) {
+export function PanelContent({
+  floor,
+  panel,
+  setPanel,
+  index,
+  travel,
+  solved,
+  solve,
+  domain,
+  event,
+}: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [attempt, setAttempt] = useState(-1);
   const { challenge, name } = places[index];
@@ -127,7 +139,9 @@ export function PanelContent({ panel, setPanel, index, travel, solved, solve, do
         {panel === 'register' && <Join domain={domain} event={event} />}
         {(panel === 'map' || panel === 'menu') && (
           <>
-            <span className="kicker">{solved.length} of 5 seals collected</span>
+            <span className="kicker">
+              {solved.length} of {places.length} seals collected
+            </span>
             <h2 id="panel-title">{panel === 'map' ? 'World map' : 'Menu'}</h2>
             <div className="map-list">
               {places.map((p, i) => (
@@ -153,6 +167,78 @@ export function PanelContent({ panel, setPanel, index, travel, solved, solve, do
             </button>
           </>
         )}
+        {panel === 'room' && (
+          <>
+            <span className="kicker">Clubhouse / 0{floor + 1}F</span>
+            <h2 id="panel-title">{rooms[floor]}</h2>
+            {floor === 0 && (
+              <>
+                <p>
+                  Meet the four groups behind the club. Take the stairs on the right as you enter to reach
+                  the project lab.
+                </p>
+                {DOMAINS.map((d) => (
+                  <p key={d.id}>
+                    <strong>{d.name}</strong>
+                    <br />
+                    {d.ritual}
+                  </p>
+                ))}
+                <button className="primary" onClick={() => setPanel('join')}>
+                  Join the team <ArrowUpRight size={18} />
+                </button>
+              </>
+            )}
+            {floor === 1 && (
+              <>
+                <p>
+                  Face the central projector and press R or tap the prompt to cycle through three demos.
+                  The next staircase starts across the back of the room, opposite the one from the lounge.
+                </p>
+                <p>
+                  <strong>Route planner</strong>
+                  <br />
+                  Pick a destination on the map. The camera follows a path around obstacles and down the
+                  stairs.
+                </p>
+                <p>
+                  <strong>Water surface</strong>
+                  <br />
+                  Look over the bridge railing. Each leaf landing on the river sends a ring through the
+                  reflected lights.
+                </p>
+                <p>
+                  <strong>Garuda rig</strong>
+                  <br />
+                  Step toward the eagle in the shrine. Its head follows your position and its wing feathers
+                  fan out in sequence.
+                </p>
+                <button className="primary" onClick={() => setPanel('map')}>
+                  Open world map <ArrowRight size={18} />
+                </button>
+              </>
+            )}
+            {floor === 2 && (
+              <>
+                <p>
+                  The club has won {CLUB_INFO.stats[3].value} hackathons and shipped{' '}
+                  {CLUB_INFO.stats[1].value} projects. The trophies celebrate the work of{' '}
+                  {CLUB_INFO.stats[2].value} builders across four domains.
+                </p>
+                {DOMAINS.map((d) => (
+                  <p key={d.id}>
+                    <strong>{d.name}</strong>
+                    <br />
+                    {d.output}
+                  </p>
+                ))}
+                <button className="primary" onClick={() => setPanel('quest')}>
+                  Clubhouse challenge <Diamond size={18} />
+                </button>
+              </>
+            )}
+          </>
+        )}
         {panel === 'controls' && (
           <>
             <span className="kicker">Field guide</span>
@@ -160,7 +246,9 @@ export function PanelContent({ panel, setPanel, index, travel, solved, solve, do
             <p>
               Walk through the gate and over the bridge. Drag to look around. On touchscreens, use the
               thumbstick to move. Select a diamond to collect a seal. Tap a monument or press <kbd>R</kbd>{' '}
-              near it to explore its domain.
+              near it to explore its domain. In the dojo, tap a nearby monitor or press <kbd>R</kbd> to
+              sit. Use Stand up or <kbd>Esc</kbd> to leave the computer. Walk onto the clubhouse stairs to
+              change floors. Press F inside for the room guide.
             </p>
             <dl className="keys">
               <div>

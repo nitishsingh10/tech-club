@@ -1,0 +1,530 @@
+dialog.dojo-terminal {
+  --aqua: #68e3fa;
+  --dt-rule: #243343;
+  --dim: #9fb2c4;
+  color: #edf6fd;
+  background: #0a121d;
+  width: min(1200px, 95vw);
+  height: min(800px, 92dvh);
+  max-height: none;
+  max-width: none;
+  overflow: hidden;
+  border: 1px solid #3c5669;
+  border-radius: 15px;
+  box-shadow:
+    0 22px 95px #000b,
+    0 0 55px #1da0ed2b;
+  font:
+    14px/1.5 Inter,
+    sans-serif;
+  touch-action: auto;
+}
+.dojo-terminal::backdrop {
+  background: #010817bd;
+  backdrop-filter: blur(8px);
+}
+.dt-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.dt-head,
+.dt-player,
+.dt-file,
+.dt-actions,
+.dt-title,
+.dt-tags {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.dt-head {
+  justify-content: space-between;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--dt-rule);
+  background: linear-gradient(115deg, #112537, #0c1522 50%);
+}
+.dt-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 750;
+  font-size: 18px;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+}
+.dt-brand svg,
+.dt-leaders svg {
+  color: var(--aqua);
+}
+.dt-brand small {
+  display: block;
+  margin-top: 5px;
+  font: 10px var(--mono);
+  letter-spacing: 0.14em;
+  color: var(--aqua);
+}
+.dt-tabs {
+  display: flex;
+  gap: 25px;
+}
+.dojo-terminal button {
+  color: var(--dim);
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.dojo-terminal button:hover,
+.dojo-terminal button:focus-visible {
+  color: white;
+}
+.dojo-terminal button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.dojo-terminal button:focus-visible,
+.dt-select select:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 2px;
+}
+.dt-tabs button {
+  height: 70px;
+  border-bottom: 2px solid transparent;
+}
+.dt-tabs [aria-pressed='true'] {
+  color: var(--aqua);
+  border-color: var(--aqua);
+}
+.dt-leave kbd {
+  margin: 0;
+  padding: 2px 5px;
+  font-size: 10px;
+}
+.dt-player {
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--dt-rule);
+  color: var(--dim);
+  gap: 10px;
+  font-size: 12px;
+}
+.dt-player form {
+  display: flex;
+  gap: 8px;
+}
+.dt-player input {
+  background: #07101a;
+  border: 1px solid #418ca3;
+  max-width: 147px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font: 13px var(--mono);
+}
+.dt-avatar {
+  background: #183345;
+  color: var(--aqua);
+  font-weight: bold;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+}
+.dt-player .dt-handle {
+  color: white;
+}
+.dt-pts {
+  font: 12px var(--mono);
+  color: #f9cb72;
+}
+.dt-progress {
+  margin-left: auto;
+}
+.dt-meter {
+  display: flex;
+  gap: 4px;
+}
+.dt-meter i {
+  width: 18px;
+  height: 5px;
+  border-radius: 3px;
+  background: #314153;
+}
+.dt-meter .filled {
+  background: var(--aqua);
+}
+.dt-workspace {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  min-height: 0;
+  flex: 1;
+}
+.dt-problem,
+.dt-leaders {
+  overflow: auto;
+  padding: clamp(16px, 2.15vw, 32px);
+  background: #101c29;
+  scrollbar-width: thin;
+}
+.dt-select {
+  position: relative;
+}
+.dt-select select {
+  appearance: none;
+  width: 100%;
+  border: 1px solid #384e61;
+  border-radius: 7px;
+  background: #0a1521;
+  padding: 12px 32px 12px 13px;
+  font-size: clamp(15px, 1.4vw, 19px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  cursor: pointer;
+}
+.dt-select svg {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.dt-tags {
+  gap: 12px;
+  color: #facf81;
+  margin: 15px 0 19px;
+  font: 12px var(--mono);
+}
+.dt-tags span,
+.dt-tags b,
+.dt-leaders small {
+  border: 1px solid #244a52;
+  color: #7ce3d8;
+  border-radius: 4px;
+  padding: 3px 8px;
+  background: #113038;
+  font-size: 11px;
+}
+.dt-tags b {
+  margin-left: auto;
+}
+.dt-problem p,
+.dt-leaders p {
+  font-size: 14px;
+  line-height: 1.7;
+  color: #cddae5;
+}
+.dt-case-title {
+  border-top: 1px solid #2f3e4e;
+  padding-top: 21px;
+  margin: 23px 0 10px;
+  font-weight: 650;
+}
+.dt-case-title span {
+  margin-left: 5px;
+  color: #96abbf;
+  font: 12px var(--mono);
+}
+.dojo-terminal table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font: 12px/1.6 var(--mono);
+}
+.dojo-terminal :is(th, td) {
+  padding: 11px 6px;
+  border-bottom: 1px solid #243645;
+  overflow-wrap: anywhere;
+}
+.dojo-terminal th {
+  font: 500 11px Inter;
+  color: var(--dim);
+}
+.dt-problem table {
+  table-layout: fixed;
+}
+.dt-problem th:first-child {
+  width: 43%;
+}
+.dt-ide {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--dt-rule);
+}
+.dt-file {
+  border-bottom: 1px solid var(--dt-rule);
+  padding: 14px 20px;
+  gap: 10px;
+  font: 13px var(--mono);
+}
+.dt-file b {
+  font: bold 11px Inter;
+  background: #f4cf67;
+  color: #121c28;
+  padding: 4px 3px 1px;
+  border-radius: 2px;
+}
+.dt-file span {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 11px;
+}
+.dt-file button {
+  padding-left: 12px;
+  border-left: 1px solid #344457;
+  font-size: 12px;
+}
+.code-host {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.code-host .cm-editor {
+  height: 100%;
+  background: #080f1a;
+  color: #dee7ef;
+}
+.code-host .cm-focused {
+  outline: none;
+}
+.code-host .cm-scroller {
+  font: 14px/1.85 var(--mono);
+  scrollbar-width: thin;
+}
+.code-host .cm-content {
+  padding: 18px 8px;
+}
+.code-host .cm-gutters {
+  color: #728299;
+  background: #080f1a;
+  border: 0;
+}
+.code-host .cm-lineNumbers .cm-gutterElement {
+  min-width: 38px;
+}
+.code-host :is(.cm-activeLine, .cm-activeLineGutter) {
+  background: #122235;
+}
+.code-host .cm-cursor {
+  border-color: var(--aqua);
+}
+.dt-status {
+  color: var(--dim);
+  border-block: 1px solid var(--dt-rule);
+  padding: 15px 20px;
+  font-size: 12px;
+  max-height: 115px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.dt-status button {
+  float: right;
+  color: var(--aqua);
+}
+.dojo-terminal .good {
+  color: #65e5ae;
+}
+.dojo-terminal .bad {
+  color: #ff908d;
+}
+.dt-actions {
+  padding: 16px 20px;
+  gap: 10px;
+  justify-content: flex-end;
+}
+.dt-actions small {
+  margin-right: auto;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.45;
+  max-width: 235px;
+}
+.dt-actions button {
+  border-radius: 6px;
+  min-height: 42px;
+  padding: 0 15px;
+  white-space: nowrap;
+  color: #e4eff6;
+  border: 1px solid #405164;
+}
+.dt-actions .dt-submit {
+  color: #051520;
+  background: var(--aqua);
+  font-weight: 700;
+  border-color: transparent;
+}
+.dt-actions .dt-submit:hover {
+  color: #10202a;
+  background: #b2f4ff;
+}
+.dt-leaders {
+  flex: 1;
+  padding-inline: max(20px, 12%);
+  background: linear-gradient(#112333, #0a121d);
+}
+.dt-title {
+  justify-content: space-between;
+}
+.dt-title h2 {
+  font: 700 26px Inter;
+  text-transform: none;
+  letter-spacing: -0.04em;
+}
+.dt-leaders table {
+  margin-top: 26px;
+  font: 14px Inter;
+}
+.dt-leaders table :is(td, th) {
+  padding: 15px 10px;
+}
+.dt-leaders table :is(td, th):last-child {
+  text-align: right;
+}
+.dt-leaders td:last-child {
+  font-family: var(--mono);
+  color: #f9cb72;
+}
+.dt-leaders .mine {
+  background: #153546;
+  color: #aaf4ff;
+}
+.dt-empty {
+  display: grid;
+  place-items: center;
+  gap: 10px;
+  padding-block: 50px;
+}
+.dt-empty strong {
+  font-size: 18px;
+}
+.dt-empty button {
+  color: var(--aqua);
+  margin-top: 10px;
+}
+@media (max-width: 900px) {
+  .dt-head,
+  .dt-player {
+    padding-inline: 14px;
+  }
+  .dt-problem {
+    padding: 13px;
+  }
+  .dt-workspace {
+    grid-template-columns: 40% minmax(0, 1fr);
+  }
+  .dt-actions {
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .dt-actions small {
+    max-width: 100%;
+    width: 100%;
+  }
+  .dt-tabs {
+    gap: 12px;
+  }
+  .dt-file {
+    padding: 12px;
+  }
+}
+@media (max-width: 720px), (max-height: 490px) {
+  dialog.dojo-terminal {
+    height: 100dvh;
+    width: 100%;
+    border-radius: 0;
+    border: none;
+  }
+  .dt-shell {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .dt-head {
+    gap: 8px;
+    flex: none;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    min-height: 55px;
+  }
+  .dt-head kbd,
+  .dt-head .dt-brand div,
+  .dt-leave span,
+  .dt-meter {
+    display: none;
+  }
+  .dt-head .dt-leave {
+    width: 34px;
+    height: 40px;
+  }
+  .dt-tabs button {
+    height: 54px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .dt-player {
+    padding: 9px 14px;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .dt-player,
+  .dt-pts {
+    font-size: 11px;
+  }
+  .dt-workspace {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+  }
+  .dt-problem {
+    overflow: visible;
+    padding: 15px 18px;
+  }
+  .dt-tags {
+    margin: 9px 0;
+  }
+  .dt-problem p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .dt-case-title {
+    margin: 12px 0 2px;
+    padding-top: 10px;
+  }
+  .dt-problem :is(th, td) {
+    padding-block: 6px;
+  }
+  .dt-ide {
+    min-height: 395px;
+    height: 50dvh;
+    border-left: none;
+  }
+  .dt-file span {
+    font-size: 10px;
+  }
+  .dt-file {
+    font-size: 12px;
+  }
+  .dt-status {
+    padding: 11px 16px;
+  }
+  .dt-actions {
+    padding: 10px 16px 16px;
+  }
+  .dt-actions button {
+    flex: 1;
+  }
+  .dt-leaders {
+    overflow: visible;
+    padding: 8px 16px;
+  }
+  .dt-leaders table :is(td, th) {
+    font-size: 12px;
+    padding: 11px 5px;
+  }
+  .dt-title h2 {
+    font-size: 23px;
+  }
+  .code-host .cm-scroller {
+    font-size: 16px;
+  }
+}

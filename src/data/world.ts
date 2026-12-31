@@ -36,8 +36,7 @@ export const places = [
       choices: ['12', '28', '56'],
       answer: 1,
       hint: 'Each vertex connects to seven others. Count each connection only once.',
-      explanation:
-        'There are 8 × 7 endpoints. Each connection has two ends, so there are 28 connections.',
+      explanation: 'There are 8 × 7 endpoints. Each connection has two ends, so there are 28 connections.',
     },
   },
   {
@@ -67,6 +66,21 @@ export const places = [
       explanation: 'A connected tree with five vertices has four edges. A single chain works.',
     },
   },
+  {
+    id: 'clubhouse',
+    name: 'Clubhouse',
+    section: 'Clubhouse',
+    challenge: {
+      title: 'Find the shortest route',
+      question:
+        'Each staircase in a building connects two floors. Which algorithm finds a route with the fewest staircases when every crossing costs one step?',
+      choices: ['Breadth-first search', 'Binary search', 'Merge sort'],
+      answer: 0,
+      hint: 'Explore all rooms one step away before checking those two steps away.',
+      explanation:
+        'Breadth-first search visits nodes in order of their distance from the start in an unweighted graph.',
+    },
+  },
 ];
 
-export type Panel = 'map' | 'controls' | 'quest' | 'join' | 'register' | 'detail' | 'menu' | null;
+export type Panel = 'map' | 'controls' | 'quest' | 'join' | 'register' | 'detail' | 'room' | 'menu' | null;

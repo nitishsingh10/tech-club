@@ -399,8 +399,20 @@ form [role=status]:empty { display: none; }
   background: #050d14df;
   border: 1px solid #ffffff78;
 }
+.dojo-seat {
+  border-color: #66daf6a3;
+  box-shadow: 0 0 24px #0b95bd38;
+  background: #061525f0;
+}
 .inspect:hover { background: #14191f; border-color: white; }
 @media (pointer:coarse) {
   .inspect { bottom: max(23%, 208px); }
   .inspect kbd { display: none; }
+}
+@media (min-width:801px) and (max-width:1100px) {
+  nav { gap: 1.65vw; }
+  nav button { font-size:13px; }
+  .brand img { width:36px; }
+  .brand span { font-size:17px; }
+  header .outline { padding:0 12px; font-size:13px; }
 }

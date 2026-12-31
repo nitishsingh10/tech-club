@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Static pieces share one draw call per finish, including the tiny roof fittings.
 export class Site {
+  demo = 0;
   readonly scene = new T.Scene();
   readonly clock = { value: 0 };
   readonly ripples = impacts();
@@ -18,6 +19,7 @@ export class Site {
   readonly textures = new Map<string, T.Texture>();
   private seed = 5145;
   private batches = new Map<T.Material, T.BufferGeometry[]>();
+  readonly upper: [number, number, number, number][][] = [[], []];
   readonly walls: [number, number, number, number][] = [];
   random = () => (this.seed = (Math.imul(1664525, this.seed) + 1013904223) >>> 0) / 4294967296;
 

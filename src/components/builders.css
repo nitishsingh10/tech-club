@@ -1,0 +1,347 @@
+dialog.hall-panel {
+  --accent: #92e3cc;
+  --base: #0c1c20;
+  --accent-bg: #143837;
+  --line: #b7d4d029;
+  --light: #f8c886;
+  width: min(945px, 94vw);
+  max-height: 92dvh;
+  touch-action: pan-y;
+  background: var(--base);
+  border: 1px solid #dcb37569;
+  color: #fff4dd;
+  scrollbar-color: #b6935b77 transparent;
+}
+dialog.voyagers {
+  --accent: #ffd197;
+  --base: #211716;
+  --accent-bg: #56271e;
+  --line: #f6cca633;
+}
+.hall-panel::backdrop {
+  background: #020608ab;
+  backdrop-filter: blur(6px);
+}
+.hall-panel .panel {
+  padding: 0;
+}
+.hall-panel .close {
+  color: var(--light);
+  z-index: 2;
+  top: 8px;
+  right: 9px;
+}
+.desk-grid {
+  display: grid;
+  grid-template-columns: 0.94fr 1.06fr;
+}
+.desk-grid > section {
+  padding: clamp(24px, 3vw, 36px);
+  min-width: 0;
+}
+.desk-grid .program {
+  background:
+    radial-gradient(#deb37d13 1px, transparent 1px) 0 0 /17px 17px,
+    radial-gradient(ellipse at 0 0, var(--accent-bg), transparent 95%),
+    #07080b40;
+  border-right: 1px solid var(--line);
+}
+.hall-panel .program .kicker {
+  font-size: 11px;
+  margin: 0;
+  color: var(--light);
+}
+.hall-panel .kicker:before {
+  background: var(--light);
+}
+.hall-panel h2 {
+  font-size: clamp(37px, 4.3vw, 53px);
+  margin: 18px 0 12px;
+}
+.hall-panel p {
+  color: #e2dcd0;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.hall-panel h3 {
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  margin: 0 0 20px;
+  line-height: 1.3;
+}
+.hall-panel h4 {
+  font: 12px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--accent);
+  margin: 28px 0 10px;
+}
+.domain-options {
+  margin-top: 25px;
+  display: grid;
+  gap: 8px;
+}
+.domain-options button,
+.brief > button,
+.competition {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 14px;
+  padding: 14px 12px;
+  gap: 13px;
+  line-height: 1.35;
+}
+.domain-options button {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #0002;
+}
+.domain-options svg:first-child,
+.brief > button span {
+  color: var(--accent);
+}
+.domain-options svg:last-child,
+.brief > button svg,
+.competition svg:last-child {
+  margin-left: auto;
+}
+.domain-options button[aria-pressed='true'],
+.domain-options button:hover,
+.brief > button:hover,
+.brief > button[aria-expanded='true'] {
+  background: #f8ca8511;
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.domain-options button:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.brief {
+  border-bottom: 1px solid var(--line);
+}
+.brief > button {
+  padding-inline: 2px;
+}
+.brief > button span {
+  font: 12px var(--mono);
+}
+.brief > button[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.brief > div {
+  padding: 2px 10px 14px;
+}
+.brief > div p {
+  font-size: 13px;
+  margin-top: 8px;
+}
+.brief > div button {
+  margin-top: 13px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.competition {
+  color: var(--light);
+  border: 1px solid #f6c68b55;
+  margin-top: 24px;
+  border-radius: 6px;
+  background: #f0be7610;
+}
+.competition:hover {
+  background: #f0be7624;
+}
+.desk-body {
+  align-self: center;
+}
+.desk-body form {
+  gap: 15px;
+}
+.desk-body label {
+  font: 500 13px/1.4 Inter;
+  min-width: 0;
+  color: #ffefd9;
+}
+.desk-body :is(input, textarea, select) {
+  display: block;
+  padding: 11px 12px;
+  margin-top: 7px;
+  border: 1px solid #efdfc549;
+  background: #0003;
+  width: 100%;
+  min-width: 0;
+  border-radius: 6px;
+  color: #fff6e9;
+  font: 400 14px/1.5 Inter;
+}
+.desk-body option {
+  background: var(--base);
+}
+.desk-body textarea {
+  resize: vertical;
+  min-height: 94px;
+}
+.desk-body :is(input, textarea, select):focus {
+  outline: 1px solid var(--accent);
+  outline-offset: 1px;
+}
+.desk-pair {
+  display: grid;
+  grid-template-columns: 1fr 1.23fr;
+  gap: 12px;
+}
+.desk-pair label:only-child {
+  grid-column: 1/-1;
+}
+.desk-body small {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #d1c4b6;
+}
+.desk-body [role='alert'] {
+  color: #ffa591;
+  font-size: 13px;
+}
+.desk-action {
+  font-size: 14px;
+  font-weight: 650;
+  width: 100%;
+  background: var(--accent);
+  color: var(--base);
+  border-radius: 6px;
+  min-height: 46px;
+  padding-inline: 16px;
+}
+.desk-action:hover {
+  background: #ffecbf;
+}
+.desk-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.receipt {
+  text-align: center;
+}
+.receipt > svg {
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.receipt .desk-action {
+  margin-top: 20px;
+}
+.board-heading,
+.board-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.board-heading {
+  justify-content: space-between;
+  margin: 0 26px 20px 0;
+}
+.board-heading h3 {
+  margin: 0;
+}
+.board-heading button,
+.b-message button,
+.board-actions > button:first-child {
+  font-size: 13px;
+  color: var(--accent);
+}
+.team-empty {
+  margin-top: 20px;
+  text-align: center;
+  border: 1px dashed #a3d0c348;
+  border-radius: 8px;
+  padding: 34px 28px;
+  color: var(--accent);
+}
+.team-empty h4 {
+  margin: 14px 0 8px;
+}
+.b-message {
+  border-top: 1px solid var(--line);
+  padding: 15px 0 4px;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.b-message small {
+  margin-left: 7px;
+  color: var(--accent);
+}
+.b-message p,
+.reply {
+  margin: 8px 0;
+  white-space: pre-wrap;
+  font-size: 14px;
+}
+.b-message button {
+  margin-right: 18px;
+}
+.b-message + .b-message {
+  margin-left: 16px;
+  padding: 4px 0 4px 14px;
+  border-left: 2px solid var(--line);
+  border-top: 0;
+}
+@media (max-width: 790px) {
+  .desk-grid {
+    display: block;
+  }
+  .desk-grid .program {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .desk-grid > section {
+    padding: 22px;
+  }
+  .desk-body :is(input, select, textarea) {
+    font-size: 16px;
+  }
+  .domain-options {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 15px;
+  }
+  .domain-options button {
+    font-size: 13px;
+    padding: 10px;
+    gap: 8px;
+  }
+  .domain-options svg:last-child {
+    display: none;
+  }
+  .hall-panel h2 {
+    margin: 12px 0 8px;
+  }
+  .desk-pair {
+    grid-template-columns: 1fr;
+  }
+  .board-heading {
+    margin-right: 0;
+  }
+}
+@media (max-width: 430px) {
+  .domain-options button {
+    font-size: 12px;
+    padding: 9px 6px;
+    gap: 6px;
+  }
+  .domain-options svg:first-child {
+    width: 15px;
+  }
+  .desk-grid > section {
+    padding: 17px;
+  }
+  .hall-panel p {
+    font-size: 13px;
+  }
+  .hall-panel h3 {
+    font-size: 20px;
+    margin-bottom: 14px;
+  }
+  .board-heading h3 {
+    margin: 0;
+  }
+}

@@ -3,7 +3,7 @@ import type { Room } from './clubhouse';
 import { clubZ } from './layout';
 import { storey } from './floors';
 
-export const projects = ['Route planner', 'Water surface', 'Garuda rig'];
+export const projects = ['Route planner', 'Water surface', 'Garuda orrery'];
 export const projection = new T.Vector3(0, storey + 2.15, clubZ);
 
 export function projector(r: Room, model: T.Group) {
@@ -48,21 +48,18 @@ export function projector(r: Room, model: T.Group) {
   pond.add(net);
 
   const rig = meshes[3];
-  const wings = [-1, 1].map((sign) => {
-    const wing = new T.Group();
-    wing.scale.x = sign;
-    for (let i = 0; i < 17; i++) {
-      const f = i / 16;
-      const quill = [
-        new T.Vector3(0, 0, 0),
-        new T.Vector3(0.28 + 0.32 * f, 0.19, 0.13),
-        new T.Vector3(0.18 + 0.98 * f, -0.46 + 0.43 * f, -0.31),
-      ];
-      wing.add(new T.Line(new T.BufferGeometry().setFromPoints(quill), i % 4 ? wire : gold));
-    }
-    rig.add(wing);
-    return wing;
+  const orbits = [0.42, 0.63, 0.83].map((radius, i) => {
+    const orbit = new T.Group();
+    orbit.rotation.set(0, i * 0.87, -0.47);
+    const line = new T.EllipseCurve(0, 0, radius, radius, 0, Math.PI * 2, false, 0);
+    orbit.add(new T.Line(new T.BufferGeometry().setFromPoints(line.getPoints(64)), wire));
+    const planet = new T.Mesh(new T.SphereGeometry(0.063, 12, 8), dot);
+    planet.position.x = radius;
+    orbit.add(planet);
+    rig.add(orbit);
+    return orbit;
   });
+  rig.add(new T.Mesh(new T.SphereGeometry(0.135, 18, 12), dot));
 
   s.updates.push((t) => {
     meshes.forEach((g, i) => (g.visible = i === s.demo));
@@ -83,7 +80,7 @@ export function projector(r: Room, model: T.Group) {
       }
       p.needsUpdate = true;
     } else {
-      wings.forEach((wing) => (wing.rotation.z = wing.scale.x * (0.26 + 0.55 * Math.sin(t * 2.25))));
+      orbits.forEach((orbit, i) => (orbit.rotation.z = t / (i + 1) + i * 2));
     }
   });
 }

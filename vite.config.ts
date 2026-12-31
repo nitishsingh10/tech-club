@@ -1,9 +1,10 @@
+import { garudaBoard } from './server/garuda';
 import { dojo } from './server/dojo';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  plugins: [react(), dojo()],
+  plugins: [react(), dojo(), garudaBoard()],
   worker: { format: 'es' },
   build: {
     rollupOptions: {

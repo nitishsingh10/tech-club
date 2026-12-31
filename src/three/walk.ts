@@ -18,13 +18,14 @@ import { hallX, hallZ, clubZ } from './layout';
 import { monuments } from './monuments';
 import { bridgeHeight } from './gate';
 import type { Site } from './build';
+import { exhibits, garudaWidth } from './garudaHall';
 
 export const stops = [
   [0, 15.45],
   [0, -7.3],
   [0, -14.6],
   [-hallX, hallZ + 8.55],
-  [hallX, hallZ + 8.55],
+  [hallX, hallZ + 9.92],
   [0, clubZ + 5.87],
 ];
 export const aims = [
@@ -32,7 +33,7 @@ export const aims = [
   [0, 2.75, -16],
   [0, 1.05, -24],
   [-hallX, 0.425, hallZ - 2.12],
-  [hallX, 1.41, hallZ + 1],
+  [hallX, 0.28, hallZ + 2.65],
   [0, 1.47, clubZ + 1.62],
 ];
 
@@ -233,6 +234,37 @@ export class Walk {
       if (d < best && Math.abs(p.x) < 0.9 && Math.abs(p.y) < 0.87 && p.z < 1 && p.z > 0) {
         best = d;
         id = i;
+      }
+    });
+    return id;
+  }
+  exhibitAt(pointer?: T.Vector2) {
+    if (
+      !this.free ||
+      this.tour ||
+      this.area !== 4 ||
+      this.pos.y > hallZ + 4 ||
+      Math.abs(this.pos.x - hallX) >= garudaWidth / 2
+    )
+      return -1;
+    const ray = pointer ? new T.Raycaster() : null;
+    if (pointer) ray!.setFromCamera(pointer, this.camera);
+    const direction = this.camera.getWorldDirection(new T.Vector3());
+    let best = Infinity,
+      id = -1;
+    exhibits.forEach(({ x, y, z, radius }, i) => {
+      const center = new T.Vector3(x, y, z);
+      const distance = center.distanceTo(this.eye);
+      if (distance > 6.65 || this.eye.z < z - 0.4) return;
+      if (ray && !ray.ray.intersectsSphere(new T.Sphere(center, radius))) return;
+      const facing = center.sub(this.eye).normalize().dot(direction);
+      // Looking straight through the entrance faces the decorative orrery.
+      if (!pointer && facing < 0.64) return;
+      if (!pointer && Math.abs(this.eye.x - hallX) < 1.1 && Math.abs(direction.x) < 0.16) return;
+      const score = distance - facing * 4.2;
+      if (score < best) {
+        id = i;
+        best = score;
       }
     });
     return id;
@@ -486,14 +518,20 @@ export class Walk {
             : this.area === 2
               ? 0.01
               : 0.08;
+    // Keep the workshop and its banners in view on portrait screens.
+    const hallDistance = Math.hypot(p.x - hallX, p.y - hallZ + 1);
+    const hallView = 1 - T.MathUtils.smoothstep(hallDistance, 9, 17);
+    const wide = T.MathUtils.clamp(T.MathUtils.radToDeg(2 * Math.atan(0.423 / aspect)), 68, 89);
     camera.fov = T.MathUtils.lerp(
-      68,
+      T.MathUtils.lerp(68, wide, hallView),
       portrait
         ? this.area === 0
           ? 94
           : this.area === 2
             ? Math.min(122, (2 * Math.atan(0.89 / aspect) * 180) / Math.PI)
-            : 89
+            : this.area === 4
+              ? 98
+              : 89
         : this.area === 2
           ? Math.max(66, 89 / aspect)
           : this.area >= 3
@@ -501,18 +539,25 @@ export class Walk {
             : 54,
       f,
     );
+    // Give the outer ring room above the rail on the closest approach.
+    if (this.area === 4 && this.free && hallDistance < 3.6) {
+      const near = 1 - T.MathUtils.smoothstep(hallDistance, 2.4, 3.6);
+      camera.fov += near * 8;
+      camera.rotation.x += near * 0.109 * T.MathUtils.smoothstep(Math.cos(this.yaw), 0.55, 1);
+    }
     const offsetX = portrait ? 0 : this.area === 2 ? 0 : Math.min(0.2, (0.18 * 1.68) / aspect);
     camera.setViewOffset(
       this.width,
       this.height,
       -offsetX * f * this.width,
-      (portrait ? (this.area === 0 ? 0.145 : this.area === 4 ? 0.09 : 0.156) : -h) * f * this.height,
+      (portrait ? (this.area === 0 ? 0.145 : this.area === 4 ? 0.144 : 0.156) : -h) * f * this.height,
       this.width,
       this.height,
     );
     camera.updateMatrixWorld();
     const a = new T.Vector3(...aims[this.area]).project(camera);
     const hidden =
+      (this.area === 4 && this.free && this.pos.y < hallZ + 4.1) ||
       (this.area === clubIndex && (this.floor > 0 || this.flight >= 0)) ||
       !Number.isFinite(a.x) ||
       a.z > 1 ||

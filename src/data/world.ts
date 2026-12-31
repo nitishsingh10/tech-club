@@ -54,16 +54,16 @@ export const places = [
   },
   {
     id: 'garuda',
-    name: 'Garuda Shrine',
-    section: 'Events',
+    name: 'Garuda Hall',
+    section: 'Programs',
     challenge: {
-      title: 'Link the shrines',
-      question:
-        'Five shrines need a network. What is the fewest number of links that can connect them all, allowing routes through other shrines?',
-      choices: ['3', '4', '5'],
+      title: 'Find your desk',
+      question: 'You want a guided session on a topic you choose. Which desk takes learning requests?',
+      choices: ['Core Builders', 'Voyagers'],
       answer: 1,
-      hint: 'Start with one shrine, then add one link for each new shrine.',
-      explanation: 'A connected tree with five vertices has four edges. A single chain works.',
+      hint: 'Look for the compass on the right.',
+      explanation:
+        'Voyagers guides your learning. Core Builders brings teams together for projects and competitions.',
     },
   },
   {
@@ -83,4 +83,15 @@ export const places = [
   },
 ];
 
-export type Panel = 'map' | 'controls' | 'quest' | 'join' | 'register' | 'detail' | 'room' | 'menu' | null;
+export type Panel =
+  | 'voyagers'
+  | 'builders'
+  | 'map'
+  | 'controls'
+  | 'quest'
+  | 'join'
+  | 'register'
+  | 'detail'
+  | 'room'
+  | 'menu'
+  | null;

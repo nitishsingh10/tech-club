@@ -1,8 +1,9 @@
 import { dojo } from './dojo';
+import { dojoExterior } from './dojoExterior';
 import * as T from 'three';
 import { clubhouse } from './clubhouse';
 import { hallX, hallZ } from './layout';
-import { garuda } from './garuda';
+import { garudaHall } from './garudaHall';
 import { Site, paint } from './build';
 import { lantern } from './gate';
 
@@ -23,7 +24,7 @@ function shoji(blue: boolean) {
 }
 
 function roof(s: Site, x: number, y: number, z: number, w: number, d: number, h: number, eaves = false) {
-  const trim = x < 0 ? s.indigo : s.red;
+  const trim = x < 0 ? s.indigo : x === hallX ? s.iron : s.red;
   // Hip roof with rising ridges and curved eaves. Each strip follows its slope.
   const span = (u: number, t: number) => {
     const a = 1 - 0.94 * t;
@@ -107,7 +108,6 @@ function temple(s: Site, x: number, z: number, levels: number) {
       for (let i = 0; i <= 22; i++)
         s.box(s.timber, side, y + h * 0.5, z + d * (i / 22 - 0.5), 0.19, h, 0.05);
       for (let k = 0; k < 6; k++) s.box(s.timber, side, y + h * (0.18 + 0.12 * k), z, 0.21, 0.054, d);
-      if (j === 0) s.block(side, z, 0.32, d);
     }
     // Recessed lintels with repeated mortise blocks below the eaves.
     for (let u = 0; u < 24; u++) {
@@ -127,9 +127,9 @@ function temple(s: Site, x: number, z: number, levels: number) {
         for (let m = -2; m <= 2; m++)
           s.box(s.timber, a, y + h * (0.52 + 0.117 * m), b, w * 0.225, 0.05, 0.204);
       }
-      if (j === 0) s.block(x, b, w, 0.35);
     }
     if (j === 0) {
+      dojoExterior(s, x, z, w, d, window);
       for (const side of [-1, 1])
         for (const u of [0.25, 0.5]) s.block(x + w * u * side, z + d / 2, 0.46, 0.46);
       const plank = s.lacquer(new T.Color(1.37, 1.49, 1.61));
@@ -166,39 +166,44 @@ function temple(s: Site, x: number, z: number, levels: number) {
 }
 
 export function halls(s: Site) {
-  clubhouse(s, roof, shoji(false));
+  const paper = shoji(false);
+  clubhouse(s, roof, paper);
   temple(s, -hallX, hallZ, 1);
-  temple(s, hallX, hallZ, 1);
-  for (const side of [-1, 1]) {
-    const x = side * hallX,
-      blue = side < 0;
-    // The name signs sit above open passages into both buildings.
+  roof(s, hallX, 5.54, hallZ, 14.25, 11.45, 3.2);
+  {
+    const x = -hallX;
+    // Name sign above the dojo passage.
     const board = paint(1024, (c, n) => {
       c.canvas.height = 205;
-      c.fillStyle = blue ? '#041129' : '#160c09';
+      c.fillStyle = '#041129';
       c.fillRect(0, 0, n, n);
-      c.strokeStyle = blue ? '#609dcc' : '#c29756';
+      c.strokeStyle = '#a1c6ef';
       c.lineWidth = 5;
       c.strokeRect(9, 9, n - 18, 187);
+      c.lineWidth = 2;
+      c.strokeStyle = '#d1ad6c';
+      c.strokeRect(21, 21, n - 42, 163);
+      for (const x of [92, 932]) {
+        c.save();
+        c.translate(x, 102);
+        c.rotate(Math.PI / 4);
+        c.fillStyle = '#e9bc6a';
+        c.fillRect(-17, -17, 34, 34);
+        c.strokeRect(-29, -29, 58, 58);
+        c.restore();
+      }
       c.scale(2, 2);
       c.font = 'bold 45px serif';
       c.textAlign = 'center';
-      c.fillStyle = blue ? '#b7e6ff' : '#ffdda2';
-      c.fillText(blue ? 'CODING  DOJO' : 'G A R U D A', 256, 66);
+      c.fillStyle = '#b7e6ff';
+      c.fillText('CODING  DOJO', 256, 66);
     });
     board.anisotropy = 4;
     s.box(s.iron, x, 4.13, hallZ + 4.3, 4.16, 0.93, 0.18);
     s.add(new T.PlaneGeometry(4, 0.8), new T.MeshBasicMaterial({ map: board }), x, 4.13, hallZ + 4.4);
     for (const i of [-1, 1]) {
-      const a = x + 3.71 * i;
-      s.box(blue ? s.indigo : s.red, a, 2.4, hallZ + 4.2, 1.11, 2.97, 0.04);
-      s.box(s.brass, a, 0.917, hallZ + 4.2, 1.19, 0.064, 0.08);
-      s.box(s.brass, a, 3.885, hallZ + 4.2, 1.19, 0.064, 0.08);
-      for (const r of [0.31, 0.4])
-        s.add(new T.TorusGeometry(r, 0.018, 5, 36), s.brass, a, 2.48, hallZ + 4.231);
-      s.box(blue ? s.bluePaper : s.light, a, 2.48, hallZ + 4.24, 0.25, 0.25, 0.04, 0.785);
-      s.lamp(x + i * 2.84, 2.45, hallZ + 3.49, blue ? 0x328dff : 0xff8320);
-      s.box(blue ? s.bluePaper : s.light, x + i * 1.78, 0.128, hallZ, 0.043, 0.014, 7.68);
+      s.lamp(x + i * 2.84, 2.45, hallZ + 3.49, 0x328dff);
+      s.box(s.bluePaper, x + i * 1.78, 0.128, hallZ, 0.043, 0.014, 7.68);
     }
   }
   dojo(s);
@@ -213,28 +218,5 @@ export function halls(s: Site) {
         s.box(s.brass, -hallX + dir * 4.44, 4.24, hallZ + 3 - i * 1.7, 0.36, 0.32, 0.32);
     }
   }
-  const x = hallX,
-    z = hallZ - 1;
-  s.block(x, z, 3.85, 3.85);
-  s.contact(x, z, 6, 6, 0.134);
-  for (let i = 0; i < 3; i++) s.box(s.stone, x, 0.24 + i * 0.215, z, 4 - i * 0.35, 0.215, 4 - i * 0.35);
-  s.cylinder(s.brass, x, 0.8, z, 1.68, 0.079, 1.68, 12);
-  s.cylinder(s.iron, x, 1.07, z, 1.68, 0.5, 1.44, 12);
-  s.cylinder(s.brass, x, 1.349, z, 1.57, 0.084, 1.57, 12);
-  s.lamp(x, 2.26, z + 1.89, 0xffb358);
-  // Circular bronze screen behind the eagle, leaving an aisle on each side.
-  s.add(new T.CylinderGeometry(1.94, 1.94, 0.11, 72).rotateX(Math.PI / 2), s.iron, x, 2.53, z - 2.23);
-  for (const r of [1.41, 1.61, 1.82, 1.91])
-    s.add(new T.TorusGeometry(r, 0.028, 8, 80), s.brass, x, 2.53, z - 2.15);
-  for (let i = 0; i < 36; i++) {
-    const a = (i * Math.PI) / 18;
-    s.box(s.brass, x + 1.71 * Math.cos(a), 2.53 + 1.71 * Math.sin(a), z - 2.13, 0.12, 0.059, 0.04, a);
-  }
-  s.block(x, z - 2.22, 3.91, 0.12);
-  for (const i of [-1, 1]) {
-    lantern(s, x + i * 3.55, 3.14, z + 1.75, 0.89);
-    s.cylinder(s.iron, x + i * 3.55, 4.1, z + 1.75, 0.026, 1.53);
-    s.box(s.timber, x + i * 2.27, 4.36, z + 1, 0.26, 0.31, 7.88);
-  }
-  garuda(s, x, z);
+  garudaHall(s, hallX, hallZ, paper);
 }

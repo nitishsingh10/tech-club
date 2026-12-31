@@ -388,7 +388,7 @@ form [role=status]:empty { display: none; }
   z-index: 2;
   bottom: 16%;
   left: 50%;
-  transform: translateX(-50%);
+  translate: -50% 0;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -416,3 +416,19 @@ form [role=status]:empty { display: none; }
   .brand span { font-size:17px; }
   header .outline { padding:0 12px; font-size:13px; }
 }
+
+.garuda-action {
+  background: #1b0d0af2;
+  border-color: #dfb36a;
+  color: #ffe1a4;
+  box-shadow: 0 4px 28px #19090088;
+}
+@media(min-aspect-ratio:11/10) {
+  .garuda:not(.walking) .shade {
+    background:linear-gradient(90deg,#02090ef7,#020a10be 28%,transparent 57%),linear-gradient(#02080d99,transparent 25% 72%,#02080dbf);
+  }
+}
+.garuda .hero .primary{background:#f1c27a;color:#152023;box-shadow:0 6px 26px #1116}
+.garuda .hero .primary:hover{background:#ffdea3}
+.garuda h1 span{color:#f1c27a}
+.garuda .hero .kicker:before{background:#f1c27a}

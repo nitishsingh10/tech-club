@@ -13,6 +13,7 @@ import {
   Minimize,
   Mouse,
 } from 'lucide-react';
+import { exhibits } from './three/garudaHall';
 import type { Walk } from './three/walk';
 import { World } from './components/World';
 import { PanelContent } from './components/PanelContent';
@@ -82,6 +83,12 @@ export function App() {
   const [index, setIndex] = useState(locationIndex);
   const [panel, setPanel] = useState<Panel>(null);
   const [domain, setDomain] = useState<DomainInfo>();
+  const [exhibit, setExhibit] = useState(-1);
+  const inspect = useCallback((id: number) => {
+    setDomain(undefined);
+    setEventsOpen(false);
+    setPanel(exhibits[id].panel);
+  }, []);
   const [desk, setDesk] = useState(-1);
   const [editor, setEditor] = useState(-1);
   function stand() {
@@ -117,7 +124,7 @@ export function App() {
     setDomain(undefined);
     if (locationIndex() !== to) history.replaceState(null, '', '#' + places[to].id);
   }, []);
-  const last = index === 4;
+  const garuda = index === 4;
   const travel = useCallback((to: number) => {
     if (!places[to]) return;
     setEventsOpen(false);
@@ -176,6 +183,8 @@ export function App() {
   return (
     <div className={'app ' + place.id + (walking ? ' walking' : '')}>
       <World
+        onExhibit={setExhibit}
+        onInspect={inspect}
         onDesk={setDesk}
         onEditor={setEditor}
         onProject={setProject}
@@ -206,7 +215,7 @@ export function App() {
               aria-expanded={eventsOpen}
               onClick={() => setEventsOpen(!eventsOpen)}
             >
-              Events <ChevronDown size={14} />
+              Programs <ChevronDown size={14} />
             </button>
             {eventsOpen && (
               <div className="events-menu">
@@ -214,7 +223,7 @@ export function App() {
                   Coding Dojo <ChevronRight size={15} />
                 </button>
                 <button onClick={() => travel(4)}>
-                  Garuda <ChevronRight size={15} />
+                  Garuda Hall <ChevronRight size={15} />
                 </button>
               </div>
             )}
@@ -244,7 +253,7 @@ export function App() {
                   ? 'Our domains'
                   : index === 3
                     ? 'Weekly event'
-                    : 'Annual hackathon'}
+                    : 'Club programs'}
           </span>
           {index === 0 && (
             <>
@@ -309,20 +318,28 @@ export function App() {
           {event && (
             <>
               <h1>
-                {index === 3 ? 'Coding Dojo' : 'Garuda'}
+                {garuda ? (
+                  <>
+                    Garuda
+                    <br />
+                    Hall
+                  </>
+                ) : (
+                  'Coding Dojo'
+                )}
                 <span>.</span>
               </h1>
               <p>
                 {index === 3
                   ? 'Walk up to any computer and press R to sit down. Solve coding challenges, test your code and compete on the leaderboard.'
-                  : 'Team up for our annual 36-hour hackathon. Build a working prototype and demo it to the jury at the Garuda Summit.'}
+                  : 'Join a project team at Core Builders or request a guided session with Voyagers. Walk up to either desk and press R.'}
               </p>
               <div className="actions">
-                <button className="primary" onClick={() => setPanel('detail')}>
-                  Event Details <ArrowUpRight size={18} />
+                <button className="primary" onClick={() => setPanel(garuda ? 'builders' : 'detail')}>
+                  {garuda ? 'Core Builders' : 'Event Details'} <ArrowUpRight size={18} />
                 </button>
-                <button className="controls" onClick={() => travel(last ? 3 : 4)}>
-                  {last ? 'Coding Dojo' : 'Garuda'} <ArrowRight size={16} />
+                <button className="controls" onClick={() => (garuda ? setPanel('voyagers') : travel(4))}>
+                  {garuda ? 'Voyagers' : 'Garuda'} <ArrowRight size={16} />
                 </button>
               </div>
             </>
@@ -373,7 +390,15 @@ export function App() {
               ? inClub
                 ? 'Room guide'
                 : 'View ' +
-                  (index === 0 ? 'home' : index === 1 ? 'club' : index === 2 ? 'domains' : 'event')
+                  (index === 0
+                    ? 'home'
+                    : index === 1
+                      ? 'club'
+                      : index === 2
+                        ? 'domains'
+                        : garuda
+                          ? 'hall'
+                          : 'event')
               : 'WASD to walk · Drag to look'}
           </span>
           {walking && <kbd>F</kbd>}
@@ -397,6 +422,13 @@ export function App() {
           )}
         </div>
       </footer>
+      {walking && exhibit >= 0 && (
+        <button className="inspect garuda-action" onClick={() => inspect(exhibit)}>
+          <kbd>R</kbd>
+          {exhibits[exhibit].label}
+          <ArrowRight size={16} />
+        </button>
+      )}
       {walking && desk >= 0 && (
         <button className="inspect dojo-seat" onClick={() => walker.current?.sit(desk)}>
           <kbd>R</kbd> Sit at computer 0{desk + 1} <ArrowRight size={16} />

@@ -1,3 +1,5 @@
+import { Voyagers } from './Voyagers';
+import { CoreBuilders } from './CoreBuilders';
 import { rooms } from '../three/floors';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowRight, ArrowUpRight, Check, ChevronRight, Diamond, Download, X } from 'lucide-react';
@@ -14,6 +16,32 @@ interface Props {
   solve: () => void;
   domain?: DomainInfo;
   event?: EventInfo;
+}
+
+function EventDetails({ event }: { event: EventInfo }) {
+  const tracks = event.tracks.map((track) => (
+    <div key={track.label}>
+      <dt>{track.label}</dt>
+      <dd>{track.meta}</dd>
+    </div>
+  ));
+  return (
+    <>
+      <h2 id="panel-title">{event.name}</h2>
+      <p>{event.description}</p>
+      <dl>
+        <dt>When</dt>
+        <dd>{event.schedule}</dd>
+        <dt>Where</dt>
+        <dd>{event.venue}</dd>
+        <dt>Format</dt>
+        <dd>{event.format}</dd>
+        <dt>Rewards</dt>
+        <dd>{event.perks}</dd>
+        {tracks}
+      </dl>
+    </>
+  );
 }
 
 function Join({ domain, event }: Pick<Props, 'domain' | 'event'>) {
@@ -116,6 +144,7 @@ export function PanelContent({
   const { challenge, name } = places[index];
   const won = solved.includes(index);
   const complete = solved.length === places.length;
+  const workshop = panel === 'builders' || panel === 'voyagers';
   const close = () => setPanel(null);
   useEffect(() => {
     const el = dialog.current!;
@@ -125,6 +154,7 @@ export function PanelContent({
   return (
     <dialog
       ref={dialog}
+      className={workshop ? 'hall-panel ' + panel : undefined}
       aria-labelledby="panel-title"
       onCancel={close}
       onClick={(e) => {
@@ -135,6 +165,8 @@ export function PanelContent({
         <button className="close" onClick={close} aria-label="Close">
           <X size={21} />
         </button>
+        {panel === 'builders' && <CoreBuilders hackathon={() => setPanel('detail')} />}
+        {panel === 'voyagers' && <Voyagers />}
         {panel === 'join' && <Join />}
         {panel === 'register' && <Join domain={domain} event={event} />}
         {(panel === 'map' || panel === 'menu') && (
@@ -208,10 +240,9 @@ export function PanelContent({
                   reflected lights.
                 </p>
                 <p>
-                  <strong>Garuda rig</strong>
+                  <strong>Garuda orrery</strong>
                   <br />
-                  Step toward the eagle in the shrine. Its head follows your position and its wing feathers
-                  fan out in sequence.
+                  Look for the moving brass orrery between Core Builders and Voyagers in Garuda Hall.
                 </p>
                 <button className="primary" onClick={() => setPanel('map')}>
                   Open world map <ArrowRight size={18} />
@@ -247,8 +278,9 @@ export function PanelContent({
               Walk through the gate and over the bridge. Drag to look around. On touchscreens, use the
               thumbstick to move. Select a diamond to collect a seal. Tap a monument or press <kbd>R</kbd>{' '}
               near it to explore its domain. In the dojo, tap a nearby monitor or press <kbd>R</kbd> to
-              sit. Use Stand up or <kbd>Esc</kbd> to leave the computer. Walk onto the clubhouse stairs to
-              change floors. Press F inside for the room guide.
+              sit. Use Stand up or <kbd>Esc</kbd> to leave the computer. In Garuda Hall, face a desk and
+              press <kbd>R</kbd>. Core Builders is on the left and Voyagers is on the right. Walk onto the
+              clubhouse stairs to change floors. Press F inside for the room guide.
             </p>
             <dl className="keys">
               <div>
@@ -379,29 +411,17 @@ export function PanelContent({
                 <span className="kicker">
                   {event.id === 'garuda' ? 'Annual hackathon' : 'Weekly event'}
                 </span>
-                <h2 id="panel-title">{event.name}</h2>
-                <p>{event.description}</p>
-                <dl>
-                  <dt>When</dt>
-                  <dd>{event.schedule}</dd>
-                  <dt>Where</dt>
-                  <dd>{event.venue}</dd>
-                  <dt>Format</dt>
-                  <dd>{event.format}</dd>
-                  <dt>Rewards</dt>
-                  <dd>{event.perks}</dd>
-                  {event.tracks.map((track) => (
-                    <div key={track.label}>
-                      <dt>{track.label}</dt>
-                      <dd>{track.meta}</dd>
-                    </div>
-                  ))}
-                </dl>
+                <EventDetails event={event} />
               </>
             )}
             <button className="primary" onClick={() => setPanel('register')}>
               {event?.ctaLabel ?? 'Join the Club'} <ArrowUpRight size={17} />
             </button>
+            {event?.id === 'garuda' && (
+              <button className="text-link" onClick={() => setPanel('builders')}>
+                Back to Core Builders <ArrowRight size={16} />
+              </button>
+            )}
           </>
         )}
       </div>

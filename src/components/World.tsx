@@ -18,6 +18,8 @@ interface WorldProps {
   beacon: RefObject<HTMLButtonElement | null>;
   onDomain: (index: number) => void;
   onProject: (text: string) => void;
+  onExhibit: (id: number) => void;
+  onInspect: (id: number) => void;
   onDesk: (id: number) => void;
   onEditor: (id: number) => void;
   onNearby: (index: number) => void;
@@ -32,6 +34,8 @@ export function World({
   walker,
   onNearby,
   onDesk,
+  onExhibit,
+  onInspect,
   onEditor,
   onDomain,
   onProject,
@@ -110,6 +114,8 @@ export function World({
       function keydown(e: KeyboardEvent) {
         if (frozen.current || walk.atDesk || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === 'KeyR' && !e.repeat) {
+          const exhibit = walk.exhibitAt();
+          if (exhibit >= 0) return onInspect(exhibit);
           if (walk.stationAt() >= 0) {
             walk.sit();
             return;
@@ -207,6 +213,8 @@ export function World({
             ((e.clientX - rect.left) / rect.width) * 2 - 1,
             1 - ((e.clientY - rect.top) / rect.height) * 2,
           );
+          const exhibit = walk.exhibitAt(pointer);
+          if (exhibit >= 0) return onInspect(exhibit);
           const station = walk.stationAt(pointer);
           if (station >= 0) {
             walk.sit(station);
@@ -224,6 +232,7 @@ export function World({
         project = '',
         desk = -1,
         editor = -1,
+        exhibit = -1,
         nearby = -1,
         hasFrame = false;
       function render(now: number) {
@@ -234,6 +243,11 @@ export function World({
 
         walk.reduced = motion.matches;
         walk.tick(dt);
+        const nextExhibit = walk.exhibitAt();
+        if (nextExhibit !== exhibit) {
+          exhibit = nextExhibit;
+          onExhibit(exhibit);
+        }
         const nextDesk = walk.stationAt();
         if (desk !== nextDesk) {
           desk = nextDesk;
@@ -302,7 +316,7 @@ export function World({
       cancelAnimationFrame(startFrame);
       dispose?.();
     };
-  }, [beacon, notify, walker, onNearby, onDomain, onProject, onDesk, onEditor]);
+  }, [beacon, notify, walker, onNearby, onDomain, onProject, onDesk, onEditor, onExhibit, onInspect]);
   return (
     <div className="world" ref={mount}>
       <canvas aria-label="Walkable sanctuary" />

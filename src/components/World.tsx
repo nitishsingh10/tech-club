@@ -114,10 +114,7 @@ export function World({
         cx = 0,
         cy = 0,
         wheelTotal = 0,
-        wheelTimer: number | undefined,
-        mouseX = 0,
-        mouseY = 0,
-        mouseActive = false;
+        wheelTimer: number | undefined;
       function keydown(e: KeyboardEvent) {
         if (frozen.current || walk.atDesk || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === 'KeyR' && !e.repeat) {
@@ -200,14 +197,14 @@ export function World({
           ox = e.clientX;
           oy = e.clientY;
         } else if (e.pointerType === 'mouse') {
-          if (mouseActive) walk.lookFromMouse(e.clientX - mouseX, e.clientY - mouseY);
-          mouseX = e.clientX;
-          mouseY = e.clientY;
-          mouseActive = true;
+          const rect = host.getBoundingClientRect();
+          const x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+          const y = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
+          walk.lookAtPointer(x, y);
         }
       }
       function pointerLeave(e: PointerEvent) {
-        if (e.pointerType === 'mouse') mouseActive = false;
+        if (e.pointerType === 'mouse') walk.clearPointerLook();
       }
       function release(e?: PointerEvent) {
         if (!e || e.pointerId === joy) {

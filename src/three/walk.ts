@@ -182,6 +182,9 @@ export class Walk {
   private pitch = 0;
   private incline = 0;
   private yaw = 0;
+  private pointerYaw = 0;
+  private pointerPitch = 0;
+  private pointerLookActive = false;
   private framing = 1;
 
   private free = false;
@@ -404,6 +407,7 @@ export class Walk {
     this.notify(this.area, this.free, this.floor);
   }
   control() {
+    this.pointerLookActive = false;
     this.tour = false;
     this.waypoints.length = 0;
     if (!this.free) {
@@ -419,9 +423,14 @@ export class Walk {
     this.control();
     this.rotateLook(x, y);
   }
-  lookFromMouse(x: number, y: number) {
-    if (!this.free || this.tour || this.atDesk) return;
-    this.rotateLook(x, y);
+  lookAtPointer(x: number, y: number) {
+    if (this.tour || this.atDesk) return;
+    this.pointerYaw = -T.MathUtils.clamp(x, -1, 1) * 0.72;
+    this.pointerPitch = -T.MathUtils.clamp(y, -1, 1) * 0.48;
+    this.pointerLookActive = true;
+  }
+  clearPointerLook() {
+    this.pointerLookActive = false;
   }
   wheel(delta: number) {
     this.control();
@@ -432,6 +441,7 @@ export class Walk {
     this.velocity.set(0, 0);
     this.stick.set(0, 0);
     this.scroll = 0;
+    this.pointerLookActive = false;
   }
   tick(dt: number) {
     if (this.atDesk) {
@@ -495,6 +505,10 @@ export class Walk {
         if (this.canMove(p.x, z)) p.y = z;
         this.updateFloor();
       }
+    }
+    if (this.pointerLookActive && !this.tour && !this.atDesk) {
+      this.yaw = T.MathUtils.damp(this.yaw, this.pointerYaw, 9, dt);
+      this.pitch = T.MathUtils.damp(this.pitch, this.pointerPitch, 9, dt);
     }
     if (this.free) {
       const id = locationAt(p.x, p.y);

@@ -198,6 +198,13 @@ export function World({
           oy = e.clientY;
         } else if (e.pointerType === 'mouse') {
           const rect = host.getBoundingClientRect();
+          const inside =
+            e.clientX >= rect.left && e.clientX <= rect.right &&
+            e.clientY >= rect.top && e.clientY <= rect.bottom;
+          if (!inside) {
+            walk.clearPointerLook();
+            return;
+          }
           const x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
           const y = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
           walk.lookAtPointer(x, y);
@@ -225,7 +232,9 @@ export function World({
       window.addEventListener('wheel', wheel, { ...opts, passive: true });
       window.addEventListener('blur', stop, opts);
       host.addEventListener('pointerdown', down, opts);
-      host.addEventListener('pointermove', move, opts);
+      // Listen at window capture level so overlays/child elements cannot swallow
+      // cursor movement. The handler itself limits look control to the world rect.
+      window.addEventListener('pointermove', move, { ...opts, capture: true });
       host.addEventListener('pointerleave', pointerLeave, opts);
       host.addEventListener(
         'pointerup',

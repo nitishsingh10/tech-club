@@ -152,7 +152,13 @@ export function World({
         walk.keys.delete(e.code);
       }
       function wheel(e: WheelEvent) {
-        if (frozen.current || walk.atDesk || e.ctrlKey || e.metaKey || e.deltaY === 0) return;
+        if (frozen.current || walk.atDesk || e.ctrlKey || e.metaKey) return;
+        // A horizontal two-finger trackpad gesture turns the camera.
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 0.5) {
+          walk.look(e.deltaX, 0);
+          return;
+        }
+        if (e.deltaY === 0) return;
         const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
         wheelTotal += e.deltaY * scale;
         if (wheelTimer !== undefined) window.clearTimeout(wheelTimer);
@@ -210,9 +216,6 @@ export function World({
           walk.lookAtPointer(x, y);
         }
       }
-      function pointerLeave(e: PointerEvent) {
-        if (e.pointerType === 'mouse') walk.clearPointerLook();
-      }
       function release(e?: PointerEvent) {
         if (!e || e.pointerId === joy) {
           joy = -1;
@@ -235,7 +238,26 @@ export function World({
       // Listen at window capture level so overlays/child elements cannot swallow
       // cursor movement. The handler itself limits look control to the world rect.
       window.addEventListener('pointermove', move, { ...opts, capture: true });
-      host.addEventListener('pointerleave', pointerLeave, opts);
+      // Mousemove is the primary absolute-position look input. Keep it global
+      // so UI overlays and trackpads cannot interrupt camera steering.
+      window.addEventListener(
+        'mousemove',
+        (e) => {
+          if (frozen.current || walk.atDesk) return;
+          const rect = host.getBoundingClientRect();
+          const inside =
+            e.clientX >= rect.left && e.clientX <= rect.right &&
+            e.clientY >= rect.top && e.clientY <= rect.bottom;
+          if (!inside) {
+            walk.clearPointerLook();
+            return;
+          }
+          const x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
+          const y = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
+          walk.lookAtPointer(x, y);
+        },
+        { ...opts, capture: true },
+      );
       host.addEventListener(
         'pointerup',
         (e) => {

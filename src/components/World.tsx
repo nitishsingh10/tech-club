@@ -114,7 +114,10 @@ export function World({
         cx = 0,
         cy = 0,
         wheelTotal = 0,
-        wheelTimer: number | undefined;
+        wheelTimer: number | undefined,
+        mouseX = 0,
+        mouseY = 0,
+        mouseActive = false;
       function keydown(e: KeyboardEvent) {
         if (frozen.current || walk.atDesk || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === 'KeyR' && !e.repeat) {
@@ -196,7 +199,15 @@ export function World({
           walk.look(e.clientX - ox, e.clientY - oy);
           ox = e.clientX;
           oy = e.clientY;
+        } else if (e.pointerType === 'mouse') {
+          if (mouseActive) walk.lookFromMouse(e.clientX - mouseX, e.clientY - mouseY);
+          mouseX = e.clientX;
+          mouseY = e.clientY;
+          mouseActive = true;
         }
+      }
+      function pointerLeave(e: PointerEvent) {
+        if (e.pointerType === 'mouse') mouseActive = false;
       }
       function release(e?: PointerEvent) {
         if (!e || e.pointerId === joy) {
@@ -218,6 +229,7 @@ export function World({
       window.addEventListener('blur', stop, opts);
       host.addEventListener('pointerdown', down, opts);
       host.addEventListener('pointermove', move, opts);
+      host.addEventListener('pointerleave', pointerLeave, opts);
       host.addEventListener(
         'pointerup',
         (e) => {

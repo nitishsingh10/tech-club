@@ -275,7 +275,7 @@ export function PanelContent({
             <span className="kicker">Field guide</span>
             <h2 id="panel-title">Controls</h2>
             <p>
-              Walk through the gate and over the bridge. Drag to look around. On touchscreens, use the
+              Walk through the gate and over the bridge. Move the mouse to look around, or click and drag. On touchscreens, use the
               thumbstick to move. Select a diamond to collect a seal. Tap a monument or press <kbd>R</kbd>{' '}
               near it to explore its domain. In the dojo, tap a nearby monitor or press <kbd>R</kbd> to
               sit. Use Stand up or <kbd>Esc</kbd> to leave the computer. In Garuda Hall, face a desk and

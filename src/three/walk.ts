@@ -411,10 +411,17 @@ export class Walk {
       this.notify(this.area, true, this.floor);
     }
   }
-  look(x: number, y: number) {
-    this.control();
+  private rotateLook(x: number, y: number) {
     this.yaw -= x * 0.004;
     this.pitch = T.MathUtils.clamp(this.pitch - y * 0.004, -1.25, 1.35);
+  }
+  look(x: number, y: number) {
+    this.control();
+    this.rotateLook(x, y);
+  }
+  lookFromMouse(x: number, y: number) {
+    if (!this.free || this.tour || this.atDesk) return;
+    this.rotateLook(x, y);
   }
   wheel(delta: number) {
     this.control();

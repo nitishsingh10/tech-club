@@ -409,7 +409,7 @@ export function App() {
                         : garuda
                           ? 'hall'
                           : 'event')
-              : 'WASD to walk · Drag to look'}
+              : 'WASD to walk · Move mouse to look'}
           </span>
           {walking && <kbd>F</kbd>}
         </button>

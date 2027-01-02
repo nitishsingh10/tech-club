@@ -42,7 +42,7 @@ From the clubhouse entrance, walk up the staircase on your right to the Project 
 | **A / D** | Strafe left or right |
 | **Shift** while moving | Sprint |
 | Drag or **← / →** | Look around or turn |
-| Mouse wheel | Move forward or backward |
+| Mouse wheel / trackpad | Scroll down for the next destination or up for the previous one |
 | **F** | Toggle location information or open the guide for your current clubhouse floor |
 | **R** | Use a Garuda Hall exhibit, sit at a nearby computer, inspect a domain monument, or switch demos while facing the Project Lab projector |
 | **M** | Open the map |

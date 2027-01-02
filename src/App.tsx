@@ -116,12 +116,14 @@ export function App() {
   }, []);
   const [request, setRequest] = useState<{ to: number; free?: boolean }>({ to: index });
   const walker = useRef<Walk | null>(null);
+  const scrollTarget = useRef(index);
   const beacon = useRef<HTMLButtonElement>(null);
   const notify = useCallback((to: number, free: boolean, level = 0) => {
     setFloor(level);
     setWalking(free);
     setIndex(to);
     setDomain(undefined);
+    if (!walker.current?.isNavigating) scrollTarget.current = to;
     if (locationIndex() !== to) history.replaceState(null, '', '#' + places[to].id);
   }, []);
   const garuda = index === 4;
@@ -130,9 +132,16 @@ export function App() {
     setEventsOpen(false);
     setEditor(-1);
     setPanel(null);
+    scrollTarget.current = to;
     if (locationIndex() !== to) history.pushState(null, '', '#' + places[to].id);
     setRequest({ to });
   }, []);
+  const scrollNavigate = useCallback((direction: number) => {
+    const current = walker.current?.navigationIndex ?? scrollTarget.current;
+    const next = Math.max(0, Math.min(places.length - 1, current + Math.sign(direction)));
+    scrollTarget.current = current;
+    if (next !== current) travel(next);
+  }, [travel]);
 
   useEffect(() => {
     function onHash() {
@@ -183,6 +192,7 @@ export function App() {
   return (
     <div className={'app ' + place.id + (walking ? ' walking' : '')}>
       <World
+        onScrollNavigate={scrollNavigate}
         onExhibit={setExhibit}
         onInspect={inspect}
         onDesk={setDesk}

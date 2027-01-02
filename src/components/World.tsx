@@ -23,6 +23,7 @@ interface WorldProps {
   onDesk: (id: number) => void;
   onEditor: (id: number) => void;
   onNearby: (index: number) => void;
+  onScrollNavigate: (direction: number) => void;
   notify: (index: number, free: boolean, floor?: number) => void;
 }
 
@@ -33,6 +34,7 @@ export function World({
   notify,
   walker,
   onNearby,
+  onScrollNavigate,
   onDesk,
   onExhibit,
   onInspect,
@@ -110,7 +112,9 @@ export function World({
         ox = 0,
         oy = 0,
         cx = 0,
-        cy = 0;
+        cy = 0,
+        wheelTotal = 0,
+        wheelTimer: number | undefined;
       function keydown(e: KeyboardEvent) {
         if (frozen.current || walk.atDesk || e.metaKey || e.ctrlKey || e.altKey) return;
         if (e.code === 'KeyR' && !e.repeat) {
@@ -148,8 +152,18 @@ export function World({
         walk.keys.delete(e.code);
       }
       function wheel(e: WheelEvent) {
-        if (frozen.current || walk.atDesk || e.ctrlKey || e.metaKey) return;
-        walk.wheel(e.deltaY * (e.deltaMode ? 32 : 1));
+        if (frozen.current || walk.atDesk || e.ctrlKey || e.metaKey || e.deltaY === 0) return;
+        const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1;
+        wheelTotal += e.deltaY * scale;
+        if (wheelTimer !== undefined) window.clearTimeout(wheelTimer);
+        wheelTimer = window.setTimeout(() => {
+          const delta = wheelTotal;
+          wheelTotal = 0;
+          wheelTimer = undefined;
+          if (Math.abs(delta) < 16 || frozen.current || walk.atDesk) return;
+          walk.reset();
+          onScrollNavigate(Math.sign(delta));
+        }, 160);
       }
       function down(e: PointerEvent) {
         if (frozen.current || walk.atDesk || e.button !== 0) return;
@@ -284,6 +298,8 @@ export function World({
         cancelAnimationFrame(frame);
         observer.disconnect();
         listeners.abort();
+        if (wheelTimer !== undefined) window.clearTimeout(wheelTimer);
+        wheelTotal = 0;
         walker.current = null;
         site.scene.userData.disposed = true;
         const materials = new Set<T.Material>();
@@ -316,7 +332,7 @@ export function World({
       cancelAnimationFrame(startFrame);
       dispose?.();
     };
-  }, [beacon, notify, walker, onNearby, onDomain, onProject, onDesk, onEditor, onExhibit, onInspect]);
+  }, [beacon, notify, walker, onNearby, onDomain, onProject, onDesk, onEditor, onExhibit, onInspect, onScrollNavigate]);
   return (
     <div className="world" ref={mount}>
       <canvas aria-label="Walkable sanctuary" />

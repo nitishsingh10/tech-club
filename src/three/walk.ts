@@ -390,6 +390,12 @@ export class Walk {
   inClub() {
     return this.area === clubIndex;
   }
+  get isNavigating() {
+    return this.tour;
+  }
+  get navigationIndex() {
+    return this.tour ? this.target : this.area;
+  }
   toggleInfo() {
     this.reset();
     this.waypoints.length = 0;

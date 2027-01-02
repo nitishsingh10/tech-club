@@ -1,9 +1,11 @@
+import { weave } from './finishes';
+import { rugs } from './floors';
 import { projects, projector } from './projector';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { Room } from './clubhouse';
 import { clubZ } from './layout';
-import { DOMAINS, CLUB_INFO } from '../data/clubData';
+import { DOMAINS } from '../data/clubData';
 
 function cushion(
   r: Room,
@@ -45,8 +47,16 @@ function plant(r: Room, x: number, z: number) {
     s.add(g, leaf, x, r.y + 0.62, clubZ + z);
   }
 }
-function carpet(r: Room, w: number, d: number, color: number) {
-  const rug = new T.MeshStandardMaterial({ map: r.s.map('mossy_rock'), color, roughness: 1 });
+function carpet(r: Room, color: number) {
+  const [w, d] = rugs[r.level];
+  const fabric = weave(r.level);
+  const rug = new T.MeshStandardMaterial({
+    map: fabric,
+    bumpMap: fabric,
+    bumpScale: 0.003,
+    color,
+    roughness: 1,
+  });
   r.box(rug, 0, 0.007, 0, w, 0.012, d);
   for (const k of [-1, 1])
     for (const inset of [0.08, 0.16]) {
@@ -80,8 +90,13 @@ function backdrop(r: Room, title: string, caption: string) {
 function team(r: Room) {
   const { s } = r;
   backdrop(r, 'Team Lounge', 'P W   I O I     /     T E C H   C L U B');
-  carpet(r, 6.7, 6, 0xb83b23);
-  const leather = new T.MeshStandardMaterial({ color: 0x6c3422, roughness: 0.53 });
+  carpet(r, 0xb83b23);
+  const leather = new T.MeshStandardMaterial({
+    color: 0x6c3422,
+    roughness: 0.53,
+    normalMap: s.map('dark_rock_02-normal'),
+    normalScale: new T.Vector2(0.12, 0.12),
+  });
   // Shared oak table with brass rails, leather seating and open notebooks.
   r.block(0, 0, 4.86, 3.16);
   cushion(r, r.wood, 0, 0.83, 0, 4.95, 0.145, 1.88);
@@ -118,6 +133,9 @@ function team(r: Room) {
       r.box(s.ivory, x + 0.48, 0.919, k * 0.58, 0.238, 0.031, 0.347, 0.19);
       r.cyl(s.ivory, x - 0.52, 0.986, k * 0.65, 0.082, 0.164);
       r.cyl(s.iron, x - 0.52, 1.07, k * 0.65, 0.073, 0.004);
+      s.add(new T.TorusGeometry(0.055, 0.012, 6, 20), s.ivory, x - 0.6, r.y + 0.989, clubZ + k * 0.65);
+      for (let row = 0; row < 6; row++)
+        r.box(s.timber, x + 0.44, 0.936, k * 0.58 + (row - 2.5) * 0.033, 0.09, 0.001, 0.003, 0.19);
     }
     r.lamp(k * 1.5, 0);
     r.lamp(k * 2.84, -4.74);
@@ -163,7 +181,7 @@ function team(r: Room) {
 function lab(r: Room) {
   const { s } = r;
   backdrop(r, 'Project Lab', '0 2    /    S A N C T U A R Y   S Y S T E M S');
-  carpet(r, 6.4, 6.9, 0x294378);
+  carpet(r, 0x294378);
   r.block(0, 0, 3.08, 2.61);
   r.cyl(s.iron, 0, 0.445, 0, 1.48, 0.85, 1.38, 12);
   r.cyl(s.brass, 0, 0.878, 0, 1.51, 0.06, 1.51, 12);
@@ -247,110 +265,14 @@ function lab(r: Room) {
   r.sign(0, 1.04, -6.35, 4.48, 0.47, '←   ACHIEVEMENTS      /      TEAM   →');
 }
 function gallery(r: Room) {
-  const { s } = r;
-  backdrop(r, 'Achievements', 'P W   I O I    /    0 3');
-  carpet(r, 7.52, 10.8, 0x80221b);
-  const gold = s.metal(0xffc066, 0.61, 0.24);
-  const rim = (x: number, y: number, z: number, a: number) =>
-    s.add(new T.TorusGeometry(a, 0.021, 8, 48).rotateX(Math.PI / 2), gold, x, r.y + y, z + clubZ);
-  function cup(x: number, z: number, k: number) {
-    const h = 1.04;
-    r.block(x, z, 1.36, 1.36);
-    r.box(s.stone, x, 0.49, z, 1.36, 0.94, 1.36);
-    r.box(gold, x, 1, z, 1.44, 0.075, 1.44);
-    r.cyl(s.iron, x, h + 0.09, z, 0.51, 0.18, 0.46);
-    const profile = [
-      [0.36, 0.18],
-      [0.32, 0.25],
-      [0.13, 0.34],
-      [0.081, 0.49],
-      [0.1, 0.59],
-      [0.22, 0.64],
-      [0.39, 0.83],
-      [0.48, 1.22],
-      [0.445, 1.23],
-      [0.359, 0.85],
-      [0.195, 0.69],
-      [0, 0.68],
-    ];
-    s.add(
-      new T.LatheGeometry(
-        profile.map(([a, b]) => new T.Vector2(k * a, k * b)),
-        48,
-      ),
-      gold,
-      x,
-      r.y + h,
-      clubZ + z,
-    );
-    for (const dir of [-1, 1]) {
-      const loop = new T.TorusGeometry(0.227 * k, 0.036 * k, 8, 36);
-      loop.scale(1, 1.26, 1);
-      s.add(loop, gold, x + dir * 0.456 * k, r.y + h + 0.948 * k, clubZ + z);
-    }
-    for (const [a, b] of [
-      [0.47, 1.22],
-      [0.13, 0.34],
-      [0.09, 0.54],
-      [0.31, 0.25],
-    ])
-      rim(x, h + k * b, z, k * a);
-    s.contact(x, clubZ + z, 3.4, 3.4, r.y + 0.019);
-    if (x !== 0) r.lamp(x, z + 1);
-    else s.lamp(0, r.y + 3.46, clubZ + z + 0.5, 0xffc373);
-  }
-  cup(0, -2.6, 1.11);
-  r.sign(0, 0.58, -1.882, 1.25, 0.43, '18  HACKATHON WINS');
-  for (const dir of [-1, 1]) {
-    cup(dir * 2.93, -1, 0.94);
-    const px = dir * 2.93;
-    r.block(px, 2.19, 1.36, 1.36);
-    r.box(s.stone, px, 0.49, 2.19, 1.36, 0.94, 1.36);
-    r.box(gold, px, 1, 2.19, 1.44, 0.075, 1.44);
-    r.box(r.wood, px, 1.14, 2.19, 0.86, 0.22, 0.55);
-    // A ribbon-mounted bronze medal for each technical milestone.
-    r.cyl(gold, px, 1.83, 1.98, 0.038, 1.18);
-    for (const a of [-1, 1])
-      s.box(s.red, px + a * 0.115, r.y + 2.19, clubZ + 2.064, 0.141, 0.63, 0.047, -a * 0.39);
-    s.add(
-      new T.CylinderGeometry(0.337, 0.337, 0.104, 48).rotateX(Math.PI / 2),
-      gold,
-      px,
-      r.y + 1.81,
-      clubZ + 2.19,
-    );
-    s.add(new T.TorusGeometry(0.294, 0.019, 8, 48), s.brass, px, r.y + 1.81, clubZ + 2.258);
-    r.art(px, 1.81, 2.27, 0.36, 0.23, 0, (c, w, h) => {
-      c.fillStyle = '#8d5117';
-      c.fillRect(0, 0, w, h);
-      c.textAlign = 'center';
-      c.fillStyle = '#ffeb9b';
-      c.font = 'bold 238px serif';
-      c.fillText(dir < 0 ? '14' : '40+', w * 0.5, h * 0.74, w * 0.91);
-    });
-    r.sign(px, 0.58, 2.91, 1.26, 0.39, dir < 0 ? 'OPEN MODELS' : 'REPOSITORIES');
-    r.lamp(px, 3.19);
-    plant(r, dir * 3.26, -5.16);
-    r.lamp(dir * 2.02, -4.12);
-    const stat = CLUB_INFO.stats[dir === -1 ? 1 : 2];
-    r.sign(dir * 2.93, 0.57, -0.282, 1.27, 0.39, stat.value + '  ' + stat.label);
-    for (const z of [-2.66, 0.45, 3.55]) {
-      const x = dir * 4.04;
-      r.box(s.red, x, 2.26, z, 0.065, 3.09, 1.52);
-      r.box(s.brass, x, 3.796, z, 0.1, 0.081, 1.66);
-      r.box(s.brass, x, 0.71, z, 0.09, 0.069, 1.55);
-      for (const radius of [0.39, 0.52])
-        s.add(
-          new T.TorusGeometry(radius, 0.024, 6, 48).rotateY(Math.PI / 2),
-          gold,
-          x - dir * 0.056,
-          r.y + 2.27,
-          clubZ + z,
-        );
-      r.box(s.brass, x - dir * 0.06, 2.27, z, 0.048, 0.39, 0.39, 0);
-      r.block(x, z, 0.07, 1.52);
-    }
-  }
+  // One inscription on the cedar wall, opposite the stair landing.
+  r.art(0, 1.98, -6.68, 7.48, 1.52, 0, (ctx, w, h) => {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffe3a6';
+    ctx.font = 'italic 94px Georgia,serif';
+    ctx.fillText('A lot to be achieved', w / 2, h / 2, w * 0.94);
+  });
 }
 
 export function furnish(r: Room) {

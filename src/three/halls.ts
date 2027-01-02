@@ -1,3 +1,4 @@
+import { board } from './finishes';
 import { dojo } from './dojo';
 import { dojoExterior } from './dojoExterior';
 import * as T from 'three';
@@ -73,6 +74,7 @@ function roof(s: Site, x: number, y: number, z: number, w: number, d: number, h:
       }
     }
   if (eaves) return;
+  s.roofs.push({ x, z, w, d, y, h });
   s.box(s.timber, x, y - 0.32, z, w * 0.8, 0.35, d * 0.8);
   s.box(s.tile, x, y + h, z, w * 0.09, 0.22, d * 0.09);
 }
@@ -136,10 +138,7 @@ function temple(s: Site, x: number, z: number, levels: number) {
       plank.roughness = 0.73;
       plank.envMapIntensity = 0.32;
       for (let i = 0; i < 24; i++) {
-        const board = new T.BoxGeometry(w, 0.12, d / 24 - 0.006);
-        for (let j = 0; j < board.attributes.uv.count; j++)
-          board.attributes.uv.setX(j, board.attributes.uv.getX(j) + i * 0.47);
-        s.add(board, plank, x, 0.059, z + d * ((i + 0.5) / 24 - 0.5));
+        s.add(board(w, 0.12, d / 24 - 0.006, i), plank, x, 0.059, z + d * ((i + 0.5) / 24 - 0.5));
       }
       s.contact(x, z + d / 2, w * 1.55, 2.6);
       s.box(s.brass, x, 0.115, z + d / 2, w, 0.023, 0.09);

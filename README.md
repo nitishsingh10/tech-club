@@ -19,18 +19,29 @@ Open the URL Vite prints in the terminal, usually [localhost:5173](http://localh
 
 ## Explore the sanctuary
 
-Select **Enter the World** for a guided walk through the gate, or press **W** to start walking yourself. Each destination has a challenge. Select the diamond or press **E** to earn a seal. The browser saves collected seals in local storage under `pwioi:seals`.
+Choose an [exploration mode](docs/exploration-modes.jpg) at the gate. Use **Guided tour** to scroll through the 12 checkpoints or **Wander** to explore with WASD and the mouse wheel. The switch at the bottom lets you change modes along the way. At the gate you can also scroll to start the tour or press **W** to walk.
+
+Open the [illustrated map](docs/world-map.jpg) with **M** to see your position or visit a landmark. In Wander you can leave the paving west of Domain Court to explore the [forest](docs/forest.jpg).
+
+The last tour stop invites you to wander. In **Wander**, find [Akari in the ivory mask](docs/lounge-guide.jpg) in the Team Lounge and press **R** or tap the prompt. After the first three chapters, return to Ren in the midnight mask. The guards offer written hints for your current objective.
+
+Open the [quest journal](docs/quest-journal.jpg) with **Q** or from the map. Each chapter unlocks the next. Expand a completed chapter to switch its reward on or off. Guided tour hides the quests, guards and rewards.
+
+- **Chapters 1–3** follow the bell’s echo through Domain Court and bring two inscriptions to the lantern lock.
+- **Chapters 4–6** take you behind the falls, onto three rooftops and through a timed ember run. Use **Space** to jump across rocks. On the rooftop mission, face a brass crescent and press **R** to release its rope. Press **R** again to climb. Return to the anchor to descend. Finish the ember run to open the moon mirror in the Team Lounge and visit the [Moon Observatory](docs/moon-observatory.jpg).
+
+This browser saves your progress and equipment under `pwioi:night-watch-v1`. Older saves keep completed missions and resume at the first missing step.
 
 | Destination | URL fragment | What to try |
 | --- | --- | --- |
 | Sanctuary Gate | `#gate` | Walk through the torii and follow the lanterns toward the bridge. |
-| The Nexus | `#nexus` | Read about the club or look over the bridge to see drifting leaves ripple the water. |
+| The Nexus | `#nexus` | Look toward the [waterfall](docs/bridge-waterfall.jpg) on the right side of the bridge. |
 | Domain Court | `#domains` | Select a monument to explore Web Development, Competitive Programming, AI / Machine Learning, or Open Source. |
 | Coding Dojo | `#dojo` | Follow the blue lanterns to the Sword of Coding Samurai and four interactive coding stations. |
 | Garuda Hall | `#garuda` | Visit Core Builders on the left for team projects or Voyagers on the right for guidance and workshops. |
 | Clubhouse | `#clubhouse` | Explore the Team Lounge, Project Lab, and Achievements gallery. |
 
-The central path circles the **Will of Fire** and continues to the clubhouse. To share a destination, append its fragment to the site URL, for example [localhost:5173/#domains](http://localhost:5173/#domains).
+The central path circles the [Will of Fire](docs/will-of-fire.jpg) and leads to the [clubhouse](docs/clubhouse-exterior.jpg). Walk between the [red pillars](docs/clubhouse-entrance.jpg) to reach the Team Lounge. To share a destination, append its fragment to the site URL, for example [localhost:5173/#domains](http://localhost:5173/#domains).
 
 From the clubhouse entrance, walk up the staircase on your right to the Project Lab. At the landing, cross the back of the room and turn onto the opposite staircase for Achievements. Walk down either flight to retrace your steps. Choosing a map destination from upstairs also follows the stairs.
 
@@ -41,23 +52,29 @@ From the clubhouse entrance, walk up the staircase on your right to the Project 
 | **W / S** or **↑ / ↓** | Walk forward or backward |
 | **A / D** | Strafe left or right |
 | **Shift** while moving | Sprint |
+| **Space** | Jump in Wander. You can also tap Jump while using the thumbstick. |
+| **Q** | Open the quest journal after accepting missions |
 | Drag or **← / →** | Look around or turn |
-| Mouse wheel | Move forward or backward |
+| **Guided tour** · Scroll, **Page Down / Page Up**, or the footer arrows | Go to the next or previous checkpoint. |
+| **Wander** · Scroll down / up | Walk forward or back in the direction you’re facing. Drag to look around. |
 | **F** | Toggle location information or open the guide for your current clubhouse floor |
-| **R** | Use a Garuda Hall exhibit, sit at a nearby computer, inspect a domain monument, or switch demos while facing the Project Lab projector |
+| **R** | Talk to a guide, climb or descend a rope, inspect a hidden object, use a Garuda Hall exhibit, sit at a nearby computer, inspect a domain monument, or switch demos while facing the Project Lab projector |
 | **M** | Open the map |
-| **E** | Open the current challenge |
 | **?** or **Esc** | Show controls or close an open panel. Esc also leaves the computer |
 
-**On touchscreens**, tap **Enter the World**, move with the thumbstick, and drag elsewhere to look around. Tap a monument for details or the gamepad button for location information.
+The 12 guided stops cover six map locations. The camera turns toward the next landmark, follows the bends in the paved paths and circles the Will of Fire on the way to the clubhouse. In Domain Court, each [monument view](docs/domain-checkpoint.jpg) shows the domain’s tools, sessions, and member work. Select **Join the Club** to open the form with that domain selected.
 
-Forest sounds are off by default. The system’s **Reduce Motion** setting pauses environmental and orrery animations and skips guided camera journeys. Manual walking remains available.
+**On touchscreens**, choose **Guided tour** and tap the footer arrows to browse stops. Choose **Wander** to move with the thumbstick and drag elsewhere to look around. Tap a monument for details or the info button for location information.
+
+Sound is off by default. Select **Sound off** to enable the forest, waterfall and footsteps. The falls get louder as you approach the river and shift left or right as you turn. In **Wander**, your pace and the surface underfoot change the footsteps. Try crossing the wooden bridge from the stone path, or walking from the clubhouse floor onto a rug.
+
+The system’s **Reduce Motion** setting pauses environmental and orrery animations and skips guided camera journeys. Manual walking remains available.
 
 ### Garuda Hall
 
 ![Core Builders and Voyagers desks in Garuda Hall](docs/garuda-hall.jpg)
 
-Choose **Programs → Garuda Hall**. Walk up to either desk and press **R** or tap its sign. Both desks are also available directly from the hall overview.
+Choose **Programs → Garuda Hall**, then **Wander**. The [brass orrery](docs/orrery.jpg) between the desks shows all eight planets, Saturn’s rings and Earth’s Moon. The sizes, distances and orbital speeds are stylized to fit the display. Walk up to either desk and press **R** or tap its sign. Both desks are also available directly from the hall overview.
 
 **Core Builders** brings project teams together. Choose a system design challenge, post a team request and reply to coordinate roles, milestones or competition plans. Select **Garuda Hackathon** for the event details and squad registration.
 
@@ -118,16 +135,21 @@ React handles the site interface. Three.js renders the connected world. The proj
 | Destinations, challenges, and hints | [world.ts](src/data/world.ts) |
 | Navigation, dialogs, forms, and styling | [App.tsx](src/App.tsx), [PanelContent.tsx](src/components/PanelContent.tsx), [index.css](src/index.css) |
 | Renderer, input, and animation loop | [World.tsx](src/components/World.tsx) |
-| Building positions, walking, and collision detection | [layout.ts](src/three/layout.ts), [walk.ts](src/three/walk.ts), [build.ts](src/three/build.ts) |
+| Building positions, walking, and collision detection | [layout.ts](src/three/layout.ts), [walk.ts](src/three/walk.ts), [tour.ts](src/three/tour.ts), [build.ts](src/three/build.ts) |
 | Coding Dojo stations, challenges and editor | [dojo.ts](src/three/dojo.ts), [challenges.ts](src/dojo/challenges.ts), [DojoSession.tsx](src/dojo/DojoSession.tsx) |
-| Clubhouse floors, rooms, and exhibits | [floors.ts](src/three/floors.ts), [clubhouse.ts](src/three/clubhouse.ts), [interiors.ts](src/three/interiors.ts), [projector.ts](src/three/projector.ts) |
+| Clubhouse exterior, floors, rooms, and exhibits | [floors.ts](src/three/floors.ts), [clubhouse.ts](src/three/clubhouse.ts), [clubhouseExterior.ts](src/three/clubhouseExterior.ts), [interiors.ts](src/three/interiors.ts), [projector.ts](src/three/projector.ts) |
 | Gate, bridge, paths, and buildings | [gate.ts](src/three/gate.ts), [paths.ts](src/three/paths.ts), [halls.ts](src/three/halls.ts) |
-| Domain monuments and Will of Fire | [monuments.ts](src/three/monuments.ts), [fire.ts](src/three/fire.ts) |
-| Garuda Hall, Core Builders and Voyagers | [garudaHall.ts](src/three/garudaHall.ts), [CoreBuilders.tsx](src/components/CoreBuilders.tsx), [Voyagers.tsx](src/components/Voyagers.tsx), [team board and requests](server/garuda.ts), [Garuda crest](public/garuda.svg) |
-| Trees, falling leaves, wind, and water impacts | [forest.ts](src/three/forest.ts), [garden.ts](src/three/garden.ts), [wind.ts](src/three/wind.ts) |
+| Domain monuments and Will of Fire | [monuments.ts](src/three/monuments.ts), [fire.ts](src/three/fire.ts), [flame.ts](src/three/flame.ts) |
+| Garuda Hall, Core Builders and Voyagers | [garudaHall.ts](src/three/garudaHall.ts), [orrery.ts](src/three/orrery.ts), [CoreBuilders.tsx](src/components/CoreBuilders.tsx), [Voyagers.tsx](src/components/Voyagers.tsx), [team board and requests](server/garuda.ts), [Garuda crest](public/garuda.svg) |
+| Climbing routes and hidden cave | [traversal.ts](src/three/traversal.ts), [grotto.ts](src/three/grotto.ts) |
+| Lounge guides and rewards | [Conversation.tsx](src/components/Conversation.tsx), [guides.ts](src/data/guides.ts), [guardians.ts](src/three/guardians.ts), [helmets and masks](src/three/helmet.ts), [observatory.ts](src/three/observatory.ts) |
+| Quest journal, map, and hidden items | [Atlas.tsx](src/components/Atlas.tsx), [mysteries.ts](src/data/mysteries.ts), [relics.ts](src/three/relics.ts) |
+| Floorboards, woven textiles, ground cover, and dust | [finishes.ts](src/three/finishes.ts) |
+| Positional waterfall, forest ambience and surface footsteps | [worldAudio.ts](src/three/worldAudio.ts), [sounds](public/sounds) |
+| Trees, forest floor, falling leaves, wind, and water impacts | [forestFloor.ts](src/three/forestFloor.ts), [forest.ts](src/three/forest.ts), [garden.ts](src/three/garden.ts), [waterfall.ts](src/three/waterfall.ts), [riverbank.ts](src/three/riverbank.ts), [wind.ts](src/three/wind.ts) |
 | Lighting, reflections, bloom, and tone mapping | [lighting.ts](src/three/lighting.ts), [film.ts](src/three/film.ts) |
 
-When adding an obstacle, register its footprint with `Site.block(x, z, width, depth)` so manual walking and guided routes respect it. Use `Room.block` inside the clubhouse to limit collisions to the current floor. If a destination changes visually, refresh its [map thumbnail](public/scenes/) from the WebGL scene.
+Register uneven outdoor rocks with `site.rocks.add(geometry)` after positioning the mesh. When adding an obstacle, register its footprint with `Site.block(x, z, width, depth)` so manual walking and guided routes respect it. Use `Room.block` inside the clubhouse to limit collisions to the current floor. If a destination changes visually, refresh its [map thumbnail](public/scenes/) from the WebGL scene.
 
 ## Assets and credits
 

@@ -1,10 +1,19 @@
+import { RockField } from './rockField';
+import type { Roof } from './traversal';
 import { impacts } from './wind';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+export function randomStream(seed: number) {
+  return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+}
+
 // Static pieces share one draw call per finish, including the tiny roof fittings.
 export class Site {
   demo = 0;
+  readonly rocks = new RockField();
+  readonly roofs: Roof[] = [];
+  readonly climbable = new Set<number[]>();
   readonly scene = new T.Scene();
   readonly clock = { value: 0 };
   readonly ripples = impacts();
@@ -14,14 +23,14 @@ export class Site {
     const point = new T.Vector3(x, y, z);
     this.lamps.push(point);
     this.accents.set(point, new T.Color(color));
+    return point;
   }
   readonly updates: ((t: number) => void)[] = [];
   readonly textures = new Map<string, T.Texture>();
-  private seed = 5145;
   private batches = new Map<T.Material, T.BufferGeometry[]>();
   readonly upper: [number, number, number, number][][] = [[], []];
   readonly walls: [number, number, number, number][] = [];
-  random = () => (this.seed = (Math.imul(1664525, this.seed) + 1013904223) >>> 0) / 4294967296;
+  random = randomStream(5145);
 
   map(key: string) {
     if (!this.textures.has(key)) {
@@ -103,8 +112,9 @@ export class Site {
     geo.applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), delta.normalize()));
     this.add(geo, m, mid.x, mid.y, mid.z);
   }
-  block(x: number, z: number, w: number, d: number) {
+  block(x: number, z: number, w: number, d: number, climbable = false) {
     this.walls.push([x - w / 2 - 0.3, x + w / 2 + 0.3, z - d / 2 - 0.3, z + d / 2 + 0.3]);
+    if (climbable) this.climbable.add(this.walls[this.walls.length - 1]);
   }
   // Ambient occlusion contacts for posts, lanterns, boulders and foundations.
   contact(x: number, z: number, w: number, d = w, y = 0.012) {
@@ -153,7 +163,7 @@ export class Site {
     map: this.map('mossy_rock'),
     color: 0x656d6b,
     shininess: 10,
-    specular: 0x111822,
+    specular: 0x030404,
   });
   lacquer(tint: T.Color) {
     return new T.MeshStandardMaterial({
@@ -178,9 +188,10 @@ export class Site {
     return new T.MeshStandardMaterial({
       color,
       metalness,
-      roughness,
+      roughness: Math.min(1, roughness * 1.48),
       normalMap: this.map('dark_rock_02-normal'),
-      normalScale: new T.Vector2(0.1, 0.1),
+      roughnessMap: this.map('wood-rough'),
+      normalScale: new T.Vector2(0.14, 0.14),
     });
   }
   iron = this.metal(0x242227, 0.63, 0.37);
@@ -198,6 +209,11 @@ export class Site {
       g.addColorStop(1, '#ba4d1a');
       c.fillStyle = g;
       c.fillRect(0, 0, n, n);
+      const fibre = randomStream(814);
+      for (let i = 0; i < 3200; i++) {
+        c.fillStyle = i % 3 ? '#e49b5118' : '#653f2819';
+        c.fillRect(fibre() * n, fibre() * n, 1 + fibre() * 4, 0.4 + fibre());
+      }
       c.fillStyle = '#49160038';
       for (let i = 0; i < n; i += 13) c.fillRect(0, i, n, 1.5);
     }),
@@ -214,4 +230,14 @@ export function paint(size: number, draw: (ctx: CanvasRenderingContext2D, size: 
   const tex = new T.CanvasTexture(surface);
   tex.colorSpace = T.SRGBColorSpace;
   return tex;
+}
+
+// Bake the fittings per finish in local coordinates, keeping the head and body articulated.
+export function batch(s: Site, draw: () => void) {
+  const start = s.scene.children.length;
+  draw();
+  s.finish();
+  const group = new T.Group();
+  group.add(...s.scene.children.slice(start));
+  return group;
 }

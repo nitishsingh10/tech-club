@@ -1,3 +1,5 @@
+import { board } from './finishes';
+import { clubhouseExterior } from './clubhouseExterior';
 import * as T from 'three';
 import { Site, paint } from './build';
 import { clubZ } from './layout';
@@ -128,9 +130,7 @@ function shell(r: Room, roof: Roof, window: T.Material) {
           ]
         : [[-w, w]];
     for (const [a, b] of spans) {
-      const g = new T.BoxGeometry(b - a, 0.19, rows[j] - rows[j - 1] - 0.004);
-      const uv = g.attributes.uv;
-      for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) + j * 0.379);
+      const g = board(b - a, 0.19, rows[j] - rows[j - 1] - 0.004, j);
       s.add(g, r.wood, (a + b) / 2, y - 0.095, clubZ + z);
     }
   }
@@ -176,7 +176,6 @@ function shell(r: Room, roof: Roof, window: T.Material) {
     lantern(s, side * 4.8, y + 2.9, clubZ + d + 0.76, 0.76);
     r.cyl(s.iron, side * 4.8, 3.43, d + 0.76, 0.024, 0.65);
   }
-  if (!level) r.sign(0, 3.29, d + 0.36, 3.95, 0.62, 'C L U B H O U S E');
   if (level === 0) {
     r.sign(0, 3.22, d - 0.31, 3.14, 0.52, 'COURTYARD', Math.PI);
     r.sign(3.29, 2.35, d - 0.32, 2.82, 0.46, '←    02    PROJECT LAB', Math.PI);
@@ -274,6 +273,7 @@ export function clubhouse(s: Site, roof: Roof, window: T.Material) {
   stair(floors[0], floors[1]);
   stair(floors[1], floors[2]);
   floors.forEach(furnish);
+  clubhouseExterior(s, window);
   s.cylinder(s.brass, 0, 17.1, clubZ, 0.18, 3, 0.025);
   for (let i = 0; i < 7; i++) s.cylinder(s.iron, 0, 15.89 + i * 0.28, clubZ, 0.43 - i * 0.04, 0.11);
 }

@@ -1,3 +1,5 @@
+import { board } from './finishes';
+import { orrery } from './orrery';
 import * as T from 'three';
 import { Site, paint } from './build';
 import { exterior } from './garudaExterior';
@@ -78,126 +80,6 @@ function dial(c: CanvasRenderingContext2D, x: number, y: number, r: number) {
     c.fill();
   }
   c.restore();
-}
-
-// A brass armillary with a fixed meridian and three independently geared orbits.
-function orrery(s: Site, x: number, z: number) {
-  const y = 2.08;
-  const gold = s.metal(0xf3b45b, 0.53, 0.27);
-  gold.emissive.set(0x482408);
-  const jade = s.metal(0x146566, 0.32, 0.32);
-  const warm = new T.MeshBasicMaterial({ color: new T.Color(2.7, 1.45, 0.42) });
-  const ring = (r: number, t: number, mat: T.Material, at: number, tilt = 0) => {
-    s.add(new T.TorusGeometry(r, t, 8, 108).rotateX(tilt), mat, x, at, z);
-  };
-  s.block(x, z, 2.46, 2.46);
-  s.block(x, z + 1.55, 2.18, 0.21);
-  s.contact(x, z, 5.7, 5.7, 0.132);
-  for (const radius of [1.39, 1.45, 1.9, 1.925]) ring(radius, 0.01, gold, 0.139, tau / 4);
-  for (let i = 0; i < 72; i++) {
-    const a = (i * tau) / 72;
-    s.box(
-      gold,
-      x + Math.sin(a) * 1.54,
-      0.138,
-      z + Math.cos(a) * 1.54,
-      0.017,
-      0.012,
-      i % 6 ? 0.075 : 0.195,
-      0,
-      a,
-    );
-  }
-  for (const [r, h, bottom, top, m] of [
-    [1.22, 0.13, 0.125, 1.18, s.stone],
-    [1.18, 0.045, 0.25, 1.18, gold],
-    [1.13, 0.085, 0.29, 1.07, s.iron],
-    [1.03, 0.46, 0.375, 0.93, jade],
-    [1.08, 0.035, 0.805, 1.08, warm],
-    [1.15, 0.089, 0.84, 1.2, s.iron],
-    [1.21, 0.038, 0.93, 1.21, gold],
-    [1.18, 0.077, 0.968, 1.15, s.iron],
-    [0.51, 0.21, 1.045, 0.28, gold],
-    [0.29, 0.15, 1.255, 0.29, s.iron],
-    [0.15, 0.48, 1.4, 0.08, gold],
-  ] as const)
-    s.cylinder(m, x, bottom + h / 2, z, r, h, top, 64);
-  for (let i = 0; i < 52; i++) {
-    const a = (i * tau) / 52;
-    s.box(
-      i % 4 ? s.iron : gold,
-      x + Math.sin(a) * 1.03,
-      0.592,
-      z + Math.cos(a) * 1.03,
-      0.057,
-      0.424,
-      0.07,
-      0,
-      a,
-    );
-  }
-  for (const r of [0.57, 0.88, 0.98, 1.1]) ring(r, 0.012, gold, 1.05, tau / 4);
-  ring(1.135, 0.047, gold, y);
-  ring(1.215, 0.012, gold, y);
-  ring(1.21, 0.026, gold, y, tau * 0.209);
-  ring(1.18, 0.009, warm, y, tau * 0.209);
-  for (let i = 0; i < 72; i++) {
-    const a = (tau * i) / 72;
-    s.box(gold, x + Math.cos(a) * 1.17, y + Math.sin(a) * 1.17, z, 0.074, i % 6 ? 0.012 : 0.036, 0.02, a);
-  }
-  for (const side of sides) {
-    s.cylinder(s.iron, x + side * 1.073, 1.505, z, 0.062, 0.964, 0.047);
-    s.add(new T.SphereGeometry(0.091, 16, 12), gold, x + side * 1.13, y, z);
-  }
-  // Low gallery rail protects the drive and keeps the orbits visible up close.
-  for (const sign of sides) {
-    s.cylinder(s.iron, x + sign * 1.09, 0.32, z + 1.55, 0.049, 0.4);
-    s.cylinder(gold, x + sign * 1.09, 0.153, z + 1.55, 0.093, 0.055);
-  }
-  s.box(gold, x, 0.51, z + 1.55, 2.24, 0.047, 0.056);
-  for (let i = -5; i <= 5; i++) s.box(s.iron, x + i * 0.181, 0.51, z + 1.55, 0.046, 0.066, 0.074);
-  const sun = paint(256, (c, n) => {
-    const g = c.createLinearGradient(0, 0, 0, n);
-    g.addColorStop(0, '#fff4cd');
-    g.addColorStop(0.52, '#ffc759');
-    g.addColorStop(1, '#df5419');
-    c.fillStyle = g;
-    c.fillRect(0, 0, n, n);
-    for (let i = 0; i < 800; i++) {
-      c.fillStyle = '#fff5a535';
-      c.fillRect((i * 31.7) % 256, 128 + Math.sin(i * 11) * 128, 27, 1);
-    }
-  });
-  s.add(
-    new T.SphereGeometry(0.316, 48, 32),
-    new T.MeshBasicMaterial({ map: sun, color: new T.Color(3, 2, 1.4) }),
-    x,
-    y,
-    z,
-  );
-  s.glow(x, y, z + 0.19, 2.25, '#ffab39', 0.52);
-  s.lamp(x, y + 1.54, z + 1.2, 0xffcb8a);
-  const planets = [0x5fefe4, 0xf47842, 0x71b4fd].map((color, i) => {
-    const g = new T.Group();
-    g.position.set(x, y, z);
-    g.rotation.set([0.47, -0.39, 1.06][i], 0, [-0.72, 0.46, -0.34][i]);
-    const r = 0.53 + i * 0.235;
-    g.add(new T.Mesh(new T.TorusGeometry(r, 0.014, 6, 86), gold));
-    const arm = new T.Group();
-    const enamel = s.metal(color, 0.24, 0.24);
-    enamel.emissive.set(color).multiplyScalar(0.36);
-    const sphere = new T.Mesh(new T.SphereGeometry([0.081, 0.107, 0.154][i], 24, 16), enamel);
-    sphere.position.x = r;
-    arm.add(sphere);
-    if (i === 2)
-      sphere.add(new T.Mesh(new T.TorusGeometry(0.225, 0.015, 8, 48).rotateX(1.3).rotateZ(0.65), gold));
-    g.add(arm);
-    s.scene.add(g);
-    return arm;
-  });
-  s.updates.push((t) =>
-    planets.forEach((arm, i) => (arm.rotation.z = 0.58 + i * 2.52 + t * [0.63, 0.37, 0.19][i])),
-  );
 }
 
 // The two work bays carry different schematics and a common parts cabinet.
@@ -324,7 +206,7 @@ export function garudaHall(s: Site, x: number, z: number, paper: T.Material) {
   const w = garudaWidth,
     d = 8.5;
   for (let j = 0; j < 32; j++)
-    s.box(wood, x, 0.06, z + ((j + 0.5) / 32 - 0.5) * d, w, 0.12, d / 32 - 0.006);
+    s.add(board(w, 0.12, d / 32 - 0.006, j), wood, x, 0.06, z + ((j + 0.5) / 32 - 0.5) * d);
   s.box(s.iron, x, 4.92, z, w, 0.19, d);
   s.box(jade, x, 2.46, z - d / 2, w, 4.91, 0.17);
   for (let i = -3; i <= 3; i++) {

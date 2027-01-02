@@ -1,3 +1,4 @@
+import { plunge } from './waterfall';
 import { windField, ringCount } from './wind';
 import * as T from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
@@ -73,6 +74,16 @@ export function lighting(s: Site) {
         float cloud=smoothstep(.2,.96,photo.r*.88+photo.g*.12);
         vec3 sky=mix(vec3(.001,.01,.04),vec3(.044,.098,.18),cloud);
         sky=mix(vec3(.05,.131,.21),sky,smoothstep(-.02,.47,d.y));
+        // Sparse pinpricks in the clear patches. Use fixed sky directions,
+        // so the stars stay put as the cloud layer drifts over them.
+        vec2 dome=d.xz/(1.+max(0.,d.y))*155.;
+        vec2 cell=floor(dome);
+        vec3 rnd=fract(cell.xyx*vec3(.1031,.1030,.0973));
+        rnd+=dot(rnd,rnd.yzx+33.33);
+        rnd=fract((rnd.xxy+rnd.yzz)*rnd.zyx);
+        float spread=clamp(fwidth(dome.x)*.9,.055,.29);
+        float star=1.-smoothstep(.0,spread,length(fract(dome)-.5-(rnd.xy-.5)*.47));
+        sky+=vec3(.82,.91,1.)*star*pow(rnd.z,46.)*(1.-cloud)*smoothstep(.16,.68,d.y);
         vec3 lunar=normalize(vec3(-.461,.492,-1.));
         float r=length(d-lunar);
         vec3 right=normalize(cross(lunar,vec3(0.,1.,0.)));
@@ -98,7 +109,7 @@ export function surface(s: Site, hdr: boolean) {
   const receiver = new T.ShadowMaterial({ opacity: 0.36, depthWrite: false });
   for (const [width, depth, z] of [
     [16, 26, 9],
-    [56, 56, -44],
+    [56, 60, -46],
   ]) {
     const bank = new T.Mesh(new T.PlaneGeometry(width, depth), receiver);
     bank.receiveShadow = true;
@@ -145,18 +156,43 @@ export function surface(s: Site, hdr: boolean) {
           gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
         }`,
       fragmentShader: `
-        uniform sampler2D tDiffuse,tiles,normals,rock,spill;
+        uniform sampler2D tDiffuse,tiles,normals,rock,spill,cascadeNoise;
         uniform float time;
         varying vec4 mirror;
         varying vec3 pos;
         ${paving}
         ${windField}
+        uniform vec2 plunge;
+        // Koi in the sheltered reach. Sample through a moving water surface.
+        // The tangent to each circuit gives the heading. The travelling bend
+        // increases through the tail, leaving the head nearly stationary.
+        vec3 koi(vec3 water, vec2 p, float i){
+          float a=time*(.16+.021*i)+i*2.36;
+          vec2 orbit=vec2(1.45+i*.34,2.47-.23*i);
+          vec2 centre=vec2(-6.-i*.55,-10.+1.35*sin(i*5.))+orbit*vec2(cos(a),sin(a));
+          vec2 d=p-centre;
+          if(dot(d,d)>.35)return water;
+          vec2 forward=normalize(orbit*vec2(-sin(a),cos(a)));
+          float x=-dot(d,forward), y=dot(d,vec2(-forward.y,forward.x));
+          float wave=sin(x*12.-time*5.7+i);
+          float bend=y+wave*(.01+.1*smoothstep(-.15,.49,x));
+          float w=sqrt(max(0.,1.-pow(abs(x-.005)*2.95,2.)))*(.089-.14*x);
+          float body=1.-smoothstep(-.012,.012,max(abs(bend)-w,abs(x)-.334));
+          float tail=smoothstep(.22,.32,x)*(1.-smoothstep(.39,.47,x))*
+            (1.-smoothstep(.0,.02,abs(bend)-(.027+.077*smoothstep(.3,.47,x))));
+          float fin=1.-smoothstep(.62,1.,length(vec2((x+.1-abs(bend)*.42)*12.,(abs(bend)-.112)*17.)));
+          float spots=texture2D(cascadeNoise,vec2(x+i,bend)*.024).r;
+          vec3 scales=mix(vec3(.67,.18,.023),vec3(.84,.75,.61),smoothstep(.39,.54,spots+.14*cos(2.3*i)));
+          scales*=.48+.52*exp(-abs(bend)*16.);
+          float gleam=.28+.13*sin(a*2.4);
+          return mix(water,scales,gleam*(.84*body+.31*tail+.37*fin));
+        }
         uniform vec3 impacts[${ringCount}];
         void main(){
           vec2 p=pos.xz;
           vec2 uv=mirror.xy/mirror.w;
           float dist=length(cameraPosition-pos);
-          bool water=(p.y < -4. && p.y > -16.) || (p.y > -4. && abs(p.x)>8.) || (p.y < -16. && abs(p.x)>28.);
+          bool water=(p.y < -4. && p.y > -16.) || (p.y > -4. && abs(p.x)>8.) || (p.y < -16. && abs(p.x)>28. && !(p.x < 0. && p.x > -65. && p.y > -48.));
           vec3 col;
           if(water) {
             vec2 wave=texture2D(normals,p*vec2(.072,.19)+time*vec2(.009,.026),1.6).xy-.5;
@@ -175,21 +211,51 @@ export function surface(s: Site, hdr: boolean) {
               wave+=.20*ripple*delta/max(radius,.001);
               glint+=max(ripple,0.);
             }
+            // No mirror contribution in the turbulent plunge pool. The
+            // quiet river returns gradually beyond the foam and eddies.
+            vec2 fromFall=p-plunge;
+            float r=length(vec2(fromFall.x,max(0.,abs(fromFall.y)-2.86)));
+            r+=.24*sin(2.3*p.y+time*.83)+.25*sin(4.7*p.y-1.25*time);
+            float calm=smoothstep(2.43,6.3,r);
             vec3 reflection=textureLod(tDiffuse,clamp(uv+wave*vec2(.051,.126),.002,.998),.96).rgb;
             float fresnel=pow(1.-clamp(cameraPosition.y/dist,0.,1.),3.);
-            col=vec3(.004,.028,.05)+reflection*(.46+.43*fresnel)+vec3(.046,.135,.19)*glint;
-            col+=vec3(.24,.42,.57)*smoothstep(.115,.23,wave.y+.32*wave.x);
+            col=vec3(.004,.028,.05)+reflection*(.46+.43*fresnel)*calm+vec3(.046,.135,.19)*glint;
+            col+=vec3(.24,.42,.57)*smoothstep(.115,.23,wave.y+.32*wave.x)*calm;
+            if(r<6.3){
+              // Fast current in the middle, with foam curling back into the side pools.
+              vec2 drift=fromFall+vec2(time*.79,0.)+.28*wave;
+              vec2 swirl=texture2D(cascadeNoise,drift*.005).rg-.5;
+              drift+=.64*swirl+vec2(.32*sin(p.y*4.+time),.18*sin(p.x*5.+time*2.));
+              float churn=texture2D(cascadeNoise,drift*vec2(.011,.021)).b;
+              float lace=texture2D(cascadeNoise,drift*.084-vec2(.0,time*.016)).g;
+              float wake=r+.57*swirl.x+.42*churn;
+              float wash=1.-smoothstep(.1,4.8,wake);
+              float crest=.5+.5*sin(wake*10.-time*3.6);
+              float foam=smoothstep(.41,.73,.42*churn+.25*lace+.17*crest+.27*wash);
+              col+=vec3(.008,.054,.071)*(1.-calm)*(.53+churn+.53*swirl.y);
+              col=mix(col,vec3(.4,.61,.7),foam*wash*(.44+.5*lace));
+            }
+            if(p.x< -3. && p.x> -12. && p.y< -4. && p.y> -16.){
+              vec2 refracted=p+.16*wave;
+              for(int fish=0;fish<4;fish++)col=koi(col,refracted,float(fish));
+            }
           } else {
             vec2 tc=p/3.4;
             vec3 alb=texture2D(tiles,tc).rgb;
             vec3 n=texture2D(normals,tc,.65).rgb*2.-1.;
-            float wet=smoothstep(.018,.135,texture2D(rock,p*.14).r);
+            // Damp patches follow the low points of the paving. Break up the
+            // repeating tile finish with larger mineral stains and fine grit.
+            float stain=texture2D(rock,p*.043).b;
+            float grit=texture2D(rock,p*.68).g;
+            alb*=.79+.62*stain+.36*grit;
+            float wet=smoothstep(.044,.17,texture2D(rock,p*.14).r+.21*stain);
+            n.xy*=mix(1.14,.31,wet);
             vec3 reflection=textureLod(tDiffuse,uv+n.xy*vec2(.029,.073),mix(2.36,.46,wet)).rgb;
             vec3 incident=vec3(.064,.124,.19)*(1.+dot(n,vec3(-.55,.8,0.)));
             incident+=texture2D(spill,(p+vec2(50.,75.))/100.).rgb*1.85;
             if(p.y<-16.){
               float branch=pathDistance(p)-1.84;
-              float central=avenue(p);
+              float central=min(avenue(p),crosswalk(p));
               float border=min(branch,central);
               float offPath=smoothstep(-.04,.06,border);
               float gravel=texture2D(rock,p*.32).g;
@@ -202,7 +268,7 @@ export function surface(s: Site, hdr: boolean) {
             }
             float grout=smoothstep(.008,.12,alb.r);
             float f=1.-clamp(cameraPosition.y/dist,0.,1.);
-            col=alb*incident+reflection*grout*(.088+.51*f*f)*(.6+wet*.87);
+            col=alb*incident+reflection*grout*(.085+.55*f*f)*(.39+wet*.99);
             col=mix(col,vec3(.027,.069,.104),smoothstep(19.,75.,dist));
           }
           gl_FragColor=vec4(col,1.);
@@ -219,6 +285,8 @@ export function surface(s: Site, hdr: boolean) {
   const material = plane.material as T.ShaderMaterial;
   Object.assign(material.uniforms, {
     spill: { value: spill },
+    plunge: { value: plunge },
+    cascadeNoise: { value: s.textures.get('cascade') },
     impacts: { value: s.ripples },
     tiles: { value: s.map('large_floor_tiles_02') },
     normals: { value: s.map('large_floor_tiles_02-normal') },

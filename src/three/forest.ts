@@ -1,12 +1,13 @@
 import { bend } from './wind';
 import * as T from 'three';
-import { beds } from './layout';
-import { Site } from './build';
+import { beds, clubZ } from './layout';
+import { Site, randomStream } from './build';
+import { bankHeight, lipX, streamZ } from './riverbank';
 
 // Branches use tapered segments. Each spray of leaves is oriented to the local
 // tangent, with a second set of normals for light passing through the canopy.
 export function forest(s: Site) {
-  const rand = s.random;
+  let rand = s.random;
   const bark = new T.MeshStandardMaterial({
     map: s.map('japanese_cedar_bark'),
     color: 0x8c8071,
@@ -85,9 +86,9 @@ export function forest(s: Site) {
 
   const offset = (p: T.Vector3, a: number, r: number, dy: number) =>
     new T.Vector3(p.x + r * Math.sin(a), p.y + dy, p.z + r * Math.cos(a));
-  function tree(x: number, z: number, h: number, autumn: boolean, distant = false) {
+  function tree(x: number, z: number, h: number, autumn: boolean, distant = false, ground = 0) {
     const spray = foliage[Number(autumn)].leaf;
-    const root = new T.Vector3(x, -0.21, z);
+    const root = new T.Vector3(x, ground - 0.21, z);
     const radius = h * (autumn ? 0.034 : 0.018),
       bend = rand() * 6.28;
     const trunk = [root];
@@ -168,10 +169,22 @@ export function forest(s: Site) {
     for (let i = 0; i < 12; i++) tree(sign * (8.5 + rand() * 5), i * 2 - 5, 7 + rand() * 9, false, true);
     finishGrove();
     for (let i = 0; i < 15; i++)
-      tree(sign * (27 + rand() * 6), -14 - i * 3.85, 11 + rand() * 12, false, true);
+      tree(
+        sign * ((sign < 0 && i < 8 ? 57 : 27) + rand() * 6),
+        -14 - i * 3.85,
+        11 + rand() * 12,
+        false,
+        true,
+      );
     finishGrove();
     for (let i = 0; i < 15; i++)
-      tree(i * 3.7 - 24, sign < 0 ? -72 - rand() * 8 : 24 + rand() * 7, 11 + rand() * 12, false, true);
+      tree(
+        i * 3.7 - 24,
+        sign < 0 ? clubZ - 12 - rand() * 8 : 24 + rand() * 7,
+        11 + rand() * 12,
+        false,
+        true,
+      );
     finishGrove();
     for (const [x, z] of beds.slice(0, 2)) tree(sign * x, z, 9, true);
     finishGrove();
@@ -185,4 +198,59 @@ export function forest(s: Site) {
   tree(-7.61, 2.4, 8.8, false);
   tree(7.5, 1.2, 10.7, true);
   finishGrove();
+
+  rand = randomStream(912);
+  for (const [x, z] of [
+    [-26, -21],
+    [-27, -30],
+    [-26, -36],
+    [-30, -19],
+    [-34, -20],
+    [-37, -24],
+    [-31, -34],
+    [-36, -36],
+    [-40, -38],
+    [-45, -39],
+    [-51, -37],
+    [-52, -31],
+    [-48, -30],
+    [-42, -23],
+    [-46, -19],
+    [-54, -21],
+    [-54, -26],
+    [-39, -20],
+    [-34, -39],
+  ]) {
+    const autumn = rand() < 0.42;
+    const h = 8 + rand() * 6;
+    tree(x, z, h, autumn, true);
+    s.contact(x, z, 4.3);
+    s.block(x, z, autumn ? 1.05 : 0.64, autumn ? 1.05 : 0.64);
+  }
+  finishGrove();
+  for (let j = 0; j < 26; j++) {
+    tree(-25 - (j % 13) * 2.8, j < 13 ? -16 + rand() : -42 - rand() * 2, 10 + rand() * 10, false, true);
+    if (j === 12) finishGrove();
+  }
+  finishGrove();
+
+  // A separate sequence keeps the established forest and gardens unchanged.
+  rand = randomStream(1804);
+  for (const [x, z, h] of [
+    [14.6, -6.45, 5.35],
+    [15.4, -5.1, 4],
+    [16.3, -7.32, 4.85],
+    [23.7, -15.65, 7.2],
+    [19.2, -15.22, 5.4],
+  ]) {
+    tree(x, z, h, false, true, bankHeight(x, z) - 0.22);
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const x = lipX + 0.45 + i * 1.75 + rand() * 0.78;
+      const z = streamZ(x) + side * (3.2 + rand() * 1.16);
+      tree(x, z, 4.1 + rand() * 4 + i * 0.37, false, true, bankHeight(x, z) - 0.16);
+    }
+    finishGrove();
+  }
 }

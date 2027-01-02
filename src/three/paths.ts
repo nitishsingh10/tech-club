@@ -1,12 +1,14 @@
 import * as T from 'three';
 import { Site, paint } from './build';
 import { toro } from './gate';
-import { clubZ, fireZ, forkZ, hallX, hallZ } from './layout';
+import { clubZ, courtRadius, fireZ, forkZ, hallX, hallZ, pathRadius as radius, crossZ } from './layout';
 
-const radius = 6;
 const turn = hallX - radius;
 // The same centre line drives the inlaid paving, its kerbs and the lights.
 export const paving = `
+  float crosswalk(vec2 p) {
+    return length(vec2(max(abs(p.x)-7.15,0.),p.y - ${crossZ.toFixed(2)}))-1.67;
+  }
   float pathDistance(vec2 p) {
     vec2 q=vec2(abs(p.x)-${turn.toFixed(1)},p.y - ${(forkZ - radius).toFixed(1)});
     if(q.x<0.)return abs(q.y-${radius.toFixed(1)});
@@ -15,9 +17,10 @@ export const paving = `
   }
   float avenue(vec2 p){
     float straight=length(vec2(p.x,min(0.,p.y - ${(clubZ + 5).toFixed(1)})))-2.58;
-    return min(straight,length(p-vec2(0.,${fireZ.toFixed(1)}))-5.25);
+    return min(straight,length(p-vec2(0.,${fireZ.toFixed(1)}))-${courtRadius});
   }`;
 export function paths(s: Site) {
+  const join = Math.sqrt(courtRadius ** 2 - 2.58 ** 2);
   for (const side of [-1, 1]) {
     const blue = side < 0;
     const inlay = blue ? s.bluePaper : s.light;
@@ -65,20 +68,39 @@ export function paths(s: Site) {
         toro(s, side * x, z, 0, 0.61, blue);
     }
     for (const [a, b] of [
-      [-16, forkZ + 1.84],
-      [forkZ - 1.84, fireZ + 4.58],
-      [fireZ - 4.58, clubZ + 5],
+      [-16, crossZ + 1.67],
+      [crossZ - 1.67, forkZ + 1.84],
+      [forkZ - 1.84, fireZ + join],
+      [fireZ - join, clubZ + 5],
     ])
       line(2.58, a, 2.58, b, 0.23, 0.027, s.stone);
-    const extent = Math.acos(2.58 / 5.25);
+    for (const sign of [-1, 1]) {
+      const z = crossZ + 1.67 * sign;
+      line(2.58, z, 7.15, z, 0.18, 0.023, s.stone);
+      line(2.58, z, 7.15, z, 0.024, 0.045, s.brass);
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 24,
+          b = ((i + 1) * Math.PI) / 24;
+        line(
+          7.15 + 1.67 * Math.sin(a),
+          crossZ + sign * 1.67 * Math.cos(a),
+          7.15 + 1.67 * Math.sin(b),
+          crossZ + sign * 1.67 * Math.cos(b),
+          0.17,
+          0.022,
+          s.stone,
+        );
+      }
+    }
+    const extent = Math.acos(2.58 / courtRadius);
     for (let i = 0; i < 32; i++) {
       const a = extent * ((2 * i) / 32 - 1),
         b = extent * ((2 * (i + 1)) / 32 - 1);
       line(
-        5.25 * Math.cos(a),
-        fireZ + 5.25 * Math.sin(a),
-        5.25 * Math.cos(b),
-        fireZ + 5.25 * Math.sin(b),
+        courtRadius * Math.cos(a),
+        fireZ + courtRadius * Math.sin(a),
+        courtRadius * Math.cos(b),
+        fireZ + courtRadius * Math.sin(b),
         0.21,
         0.028,
         s.stone,

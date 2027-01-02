@@ -19,9 +19,10 @@ export function garden(s: Site) {
     }
     g.rotateY(rand() * 6.28).scale(1, 0.7 + rand() * 0.58, 0.74);
     s.add(g, s.rock, x, y, z);
+    s.rocks.add(g);
     if (y > -0.2) {
       s.contact(x, z, k * 4);
-      s.block(x, z, k * 1.63, k * 1.3);
+      s.block(x, z, k * 1.63, k * 1.3, true);
     }
   };
   for (const sign of [-1, 1]) {
@@ -31,10 +32,16 @@ export function garden(s: Site) {
       rock(x, 0, z, 0.36 + rand() * 1.39);
     }
     for (let i = 0; i < 18; i++) {
-      rock(sign * (27.6 + rand() * 2), 0, -16 - i * 3.11, 1.63 + rand() * 2.36);
+      rock(sign * ((sign < 0 && i < 9 ? 59 : 27.6) + rand() * 2), 0, -16 - i * 3.11, 1.63 + rand() * 2.36);
     }
     for (const z of [-16, -3.9])
-      for (let j = 0; j < 19; j++) rock(sign * (3.95 + j * 0.72), -0.29, z, 0.52 + rand() * 0.59);
+      for (let j = 0; j < 19; j++)
+        rock(
+          sign * (3.95 + j * 0.72),
+          sign > 0 && z === -16 && j >= 4 && j <= 8 ? -1.08 : -0.29,
+          z,
+          0.52 + rand() * 0.59,
+        );
     for (let i = 0; i < 9; i++)
       rock(sign * (11 + rand() * 2), 0, -21.7 - rand() * 1.9, 0.4 + rand() * 0.62);
     for (let j = 0; j < 14; j++)
@@ -167,7 +174,7 @@ export function particles(s: Site) {
     }
     leaves.instanceMatrix.needsUpdate = true;
   }
-  const sparkCount = 320;
+  const sparkCount = 90;
   const sparks = new T.BufferGeometry();
   const coords = new T.BufferAttribute(new Float32Array(sparkCount * 3), 3);
   sparks.setAttribute('position', coords);
@@ -178,7 +185,8 @@ export function particles(s: Site) {
       transparent: true,
       depthWrite: false,
       color: 0xff9e36,
-      size: 0.21,
+      size: 0.14,
+      opacity: 0.75,
       blending: T.AdditiveBlending,
     }),
   );
@@ -212,6 +220,7 @@ export function banks(s: Site) {
       c.fillRect(x - r, y - r, r * 2, r * 2);
     }
   });
+  s.textures.set('river-mist', fogMap);
   for (let j = 0; j < 12; j++) {
     const fog = new T.Sprite(
       new T.SpriteMaterial({

@@ -1,19 +1,19 @@
+import { Conversation } from './Conversation';
+import { Atlas, Vault, Iris, type AdventureProps } from './Atlas';
 import { Voyagers } from './Voyagers';
 import { CoreBuilders } from './CoreBuilders';
 import { rooms } from '../three/floors';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, ArrowUpRight, Check, ChevronRight, Diamond, Download, X } from 'lucide-react';
-import { CLUB_INFO, DOMAINS, type DomainInfo, type EventInfo } from '../data/clubData';
+import { ArrowRight, ArrowUpRight, ChevronRight, Download, X } from 'lucide-react';
+import { DOMAINS, type DomainInfo, type EventInfo } from '../data/clubData';
 import { places, type Panel } from '../data/world';
 
-interface Props {
+interface Props extends AdventureProps {
   floor: number;
   panel: NonNullable<Panel>;
   setPanel: (id: Panel) => void;
   travel: (index: number) => void;
   index: number;
-  solved: number[];
-  solve: () => void;
   domain?: DomainInfo;
   event?: EventInfo;
 }
@@ -134,16 +134,14 @@ export function PanelContent({
   setPanel,
   index,
   travel,
-  solved,
-  solve,
   domain,
   event,
+  ...adventure
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [attempt, setAttempt] = useState(-1);
-  const { challenge, name } = places[index];
-  const won = solved.includes(index);
-  const complete = solved.length === places.length;
+  const atlas = panel === 'map' || panel === 'journal';
+  const { quests } = adventure;
+  const guide = { ...adventure, panel, setPanel, travel, index };
   const workshop = panel === 'builders' || panel === 'voyagers';
   const close = () => setPanel(null);
   useEffect(() => {
@@ -154,7 +152,15 @@ export function PanelContent({
   return (
     <dialog
       ref={dialog}
-      className={workshop ? 'hall-panel ' + panel : undefined}
+      className={
+        panel === 'conversation'
+          ? 'conversation'
+          : atlas
+            ? 'atlas'
+            : workshop
+              ? 'hall-panel ' + panel
+              : undefined
+      }
       aria-labelledby="panel-title"
       onCancel={close}
       onClick={(e) => {
@@ -165,16 +171,31 @@ export function PanelContent({
         <button className="close" onClick={close} aria-label="Close">
           <X size={21} />
         </button>
+        {panel === 'tourEnd' && (
+          <>
+            <span className="kicker">Team Lounge · Tour complete</span>
+            <h2 id="panel-title">Let’s wander.</h2>
+            <p>Take your time and explore. The guards in the lounge know a few places the tour misses.</p>
+            <button className="primary" onClick={adventure.startWandering}>
+              Wander this world <ArrowRight size={18} />
+            </button>
+            <button className="text-link" onClick={close}>
+              Stay on the tour
+            </button>
+          </>
+        )}
+        {panel === 'conversation' && <Conversation {...adventure} close={close} />}
+        {quests && panel === 'iris' && <Iris {...guide} />}
         {panel === 'builders' && <CoreBuilders hackathon={() => setPanel('detail')} />}
         {panel === 'voyagers' && <Voyagers />}
         {panel === 'join' && <Join />}
         {panel === 'register' && <Join domain={domain} event={event} />}
-        {(panel === 'map' || panel === 'menu') && (
+        {atlas && <Atlas {...guide} />}
+        {quests && panel === 'vault' && <Vault {...guide} />}
+        {panel === 'menu' && (
           <>
-            <span className="kicker">
-              {solved.length} of {places.length} seals collected
-            </span>
-            <h2 id="panel-title">{panel === 'map' ? 'World map' : 'Menu'}</h2>
+            <span className="kicker">Sanctuary guide </span>
+            <h2 id="panel-title">Menu</h2>
             <div className="map-list">
               {places.map((p, i) => (
                 <button
@@ -189,11 +210,15 @@ export function PanelContent({
                     </small>
                     {p.name}
                   </span>
-                  {solved.includes(i) && <Check size={16} aria-label="Seal collected" />}
                   <ChevronRight size={16} />
                 </button>
               ))}
             </div>
+            {quests && (
+              <button className="text-link" onClick={() => setPanel('journal')}>
+                Quest journal <ArrowRight size={16} />
+              </button>
+            )}
             <button className="text-link" onClick={() => setPanel('controls')}>
               How to explore <ArrowRight size={16} />
             </button>
@@ -249,25 +274,7 @@ export function PanelContent({
                 </button>
               </>
             )}
-            {floor === 2 && (
-              <>
-                <p>
-                  The club has won {CLUB_INFO.stats[3].value} hackathons and shipped{' '}
-                  {CLUB_INFO.stats[1].value} projects. The trophies celebrate the work of{' '}
-                  {CLUB_INFO.stats[2].value} builders across four domains.
-                </p>
-                {DOMAINS.map((d) => (
-                  <p key={d.id}>
-                    <strong>{d.name}</strong>
-                    <br />
-                    {d.output}
-                  </p>
-                ))}
-                <button className="primary" onClick={() => setPanel('quest')}>
-                  Clubhouse challenge <Diamond size={18} />
-                </button>
-              </>
-            )}
+            {floor === 2 && <p>A lot to be achieved</p>}
           </>
         )}
         {panel === 'controls' && (
@@ -275,16 +282,36 @@ export function PanelContent({
             <span className="kicker">Field guide</span>
             <h2 id="panel-title">Controls</h2>
             <p>
-              Walk through the gate and over the bridge. Drag to look around. On touchscreens, use the
-              thumbstick to move. Select a diamond to collect a seal. Tap a monument or press <kbd>R</kbd>{' '}
-              near it to explore its domain. In the dojo, tap a nearby monitor or press <kbd>R</kbd> to
-              sit. Use Stand up or <kbd>Esc</kbd> to leave the computer. In Garuda Hall, face a desk and
-              press <kbd>R</kbd>. Core Builders is on the left and Voyagers is on the right. Walk onto the
-              clubhouse stairs to change floors. Press F inside for the room guide.
+              <strong>Guided tour</strong> takes you between checkpoints. Scroll down to go forward or up
+              to go back. You can also tap the arrows.
+            </p>
+            <p>
+              <strong>Wander</strong> lets you move with WASD or the thumbstick. Drag to look around.
+              Scroll down to walk ahead and up to back up. Switch modes at the bottom of the screen.
+            </p>
+            <p>
+              Press Space or tap Jump to land on rocks. Use R to interact with nearby objects.
+              {quests
+                ? ' The two guards in the Team Lounge can give you hints. Q opens your journal and rewards.'
+                : ' Press R beside a guard in the Team Lounge to talk.'}
+            </p>
+            <p>
+              Tap a monument or press <kbd>R</kbd> near it to explore its domain. In the dojo, tap a nearby
+              monitor or press <kbd>R</kbd> to sit. Use Stand up or <kbd>Esc</kbd> to leave the computer.
+              In Garuda Hall, face a desk and press <kbd>R</kbd>. Core Builders is on the left and Voyagers
+              is on the right. Walk onto the clubhouse stairs to change floors. Press F inside for the room
+              guide.
             </p>
             <dl className="keys">
               <div>
-                <dt>Walk / strafe</dt>
+                <dt>Tour · Previous / next</dt>
+                <dd>
+                  <kbd>PgUp</kbd>
+                  <kbd>PgDn</kbd>
+                </dd>
+              </div>
+              <div>
+                <dt>Wander · Move</dt>
                 <dd>
                   <kbd>W</kbd>
                   <kbd>A</kbd>
@@ -292,6 +319,20 @@ export function PanelContent({
                   <kbd>D</kbd>
                 </dd>
               </div>
+              <div>
+                <dt>Jump</dt>
+                <dd>
+                  <kbd>Space</kbd>
+                </dd>
+              </div>
+              {quests && (
+                <div>
+                  <dt>Quest journal</dt>
+                  <dd>
+                    <kbd>Q</kbd>
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt>Turn</dt>
                 <dd>
@@ -309,12 +350,6 @@ export function PanelContent({
                 <dt>Toggle location info</dt>
                 <dd>
                   <kbd>F</kbd>
-                </dd>
-              </div>
-              <div>
-                <dt>Play challenge</dt>
-                <dd>
-                  <kbd>E</kbd>
                 </dd>
               </div>
               <div>
@@ -336,76 +371,10 @@ export function PanelContent({
                 </dd>
               </div>
             </dl>
-            <button className="primary" onClick={() => setPanel('quest')}>
-              Try Challenge <Diamond size={16} />
-            </button>
-          </>
-        )}
-        {panel === 'quest' && (
-          <>
-            <span className="kicker">{name}</span>
-            <h2 id="panel-title">
-              {won ? (complete ? 'All seals collected' : 'Seal collected') : challenge.title}
-            </h2>
-            <p>{challenge.question}</p>
-            {won ? (
-              <>
-                <p className="success" role="status">
-                  {challenge.explanation}
-                </p>
-                <div className="seals" aria-label={solved.length + ' seals collected'}>
-                  {places.map((p, i) => (
-                    <Diamond key={p.id} fill={solved.includes(i) ? 'currentColor' : 'none'} />
-                  ))}
-                </div>
-                <button
-                  className="primary"
-                  onClick={() =>
-                    complete ? setPanel('map') : travel(places.findIndex((_, i) => !solved.includes(i)))
-                  }
-                >
-                  {complete ? 'View Map' : 'Next Challenge Location'} <ArrowRight size={17} />
-                </button>
-              </>
-            ) : (
-              <>
-                <div className="answers">
-                  {challenge.choices.map((choice, i) => (
-                    <button
-                      className="outline"
-                      key={choice}
-                      aria-pressed={attempt === i}
-                      onClick={() => (i === challenge.answer ? solve() : setAttempt(i))}
-                    >
-                      {choice}
-                    </button>
-                  ))}
-                </div>
-                <p role="status">{attempt !== -1 && 'Try again. ' + challenge.hint}</p>
-              </>
-            )}
           </>
         )}
         {panel === 'detail' && (
           <>
-            {domain && (
-              <>
-                <span className="kicker">Domain {domain.code}</span>
-                <h2 id="panel-title">{domain.name}</h2>
-                <p>{domain.description}</p>
-                <div className="stack">
-                  {domain.stack.map((tag) => (
-                    <span key={tag}>{tag}</span>
-                  ))}
-                </div>
-                <dl>
-                  <dt>Club sessions</dt>
-                  <dd>{domain.ritual}</dd>
-                  <dt>Member work</dt>
-                  <dd>{domain.output}</dd>
-                </dl>
-              </>
-            )}
             {event && (
               <>
                 <span className="kicker">

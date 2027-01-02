@@ -7,6 +7,11 @@ export const halfWidth = 8;
 export const halfDepth = 7;
 export const flightX = 5.6;
 export const flightWidth = 2.35;
+export const rugs = [
+  [6.7, 6],
+  [6.4, 6.9],
+  [7.52, 10.8],
+] as const;
 export const rooms = ['Team Lounge', 'Project Lab', 'Achievements'];
 export const clubIndex = 5;
 export function sideFor(lower: number) {

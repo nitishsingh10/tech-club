@@ -1,3 +1,4 @@
+import { clubZ, fireZ } from './layout';
 import * as T from 'three';
 import { Site } from './build';
 
@@ -181,7 +182,7 @@ export function gate(s: Site) {
 
   for (const side of [-1, 1]) {
     for (const z of [5, 13.7, 17]) toro(s, side * 3.3, z, 0, z === 5 ? 0.84 : 0.76);
-    for (const z of [-1, -40, -53]) toro(s, side * 4, z, 0, 0.83);
+    for (const z of [-1, fireZ + 6.6, fireZ - 6.6, clubZ + 8]) toro(s, side * 4, z, 0, 0.83);
     for (const z of [-19, -58]) for (const x of [10, 21]) toro(s, x * side, z, 0, 0.88);
     for (let j = 0; j < 2; j++) {
       const x = side * (2.64 + j * 0.24);
@@ -202,14 +203,18 @@ export function bridge(s: Site) {
     }
   }
   const oak = new T.MeshPhongMaterial({
-    map: s.map('japanese_cedar_bark'),
-    color: new T.Color(1.9, 1.23, 0.98),
+    map: s.map('wood_table_001'),
+    normalMap: s.map('wood_table_001-normal'),
+    normalScale: new T.Vector2(0.68, 0.68),
+    color: new T.Color(1.6, 1.19, 0.95),
     specular: 0x42404c,
     shininess: 25,
   });
   const boards = new T.MeshPhongMaterial({
     map: s.map('wood_table_001'),
-    color: new T.Color(1.35, 1.78, 2.3),
+    normalMap: s.map('wood_table_001-normal'),
+    normalScale: new T.Vector2(0.85, 0.85),
+    color: new T.Color(1.25, 1.38, 1.5),
     specular: 0x444866,
     shininess: 18,
   });
